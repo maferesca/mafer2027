@@ -556,3 +556,20 @@ test("medias horas incluye inicios del último tramo nocturno", async () => {
   assert.equal(rows.at(-1)?.time, "23:30");
   assert.equal(rows.at(-1)?.blocks[0].time, "23:45");
 });
+
+test("actualizar semanas conserva registros y excepciones existentes", async () => {
+  const { updateRoutineVersions } = await import("./data.ts");
+  const old = addVersion(emptyData(), "2027-01-04", [block], "2027-01-01");
+  old.overrides.push({ date: "2027-01-05", blocks: [] });
+  const incoming = addVersion(
+    emptyData(),
+    "2027-01-04",
+    [{ ...block, title: "Detalle nuevo" }],
+    "2027-01-01",
+  );
+  const next = updateRoutineVersions(old, incoming);
+  assert.equal(next.versions.length, 1);
+  assert.equal(next.versions[0].blocks[0].title, "Detalle nuevo");
+  assert.deepEqual(next.overrides, old.overrides);
+  assert.equal(old.versions[0].blocks[0].title, "Prueba");
+});

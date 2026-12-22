@@ -438,3 +438,18 @@ export function mergeData(current: Data, incoming: Data): Data {
     ],
   });
 }
+
+export function updateRoutineVersions(current: Data, incoming: Data): Data {
+  validateData(current);
+  validateData(incoming);
+  return validateData({
+    ...current,
+    versions: [
+      ...current.versions.filter(
+        (v) =>
+          !incoming.versions.some((n) => n.id === v.id || n.from === v.from),
+      ),
+      ...incoming.versions,
+    ],
+  });
+}

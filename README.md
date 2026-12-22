@@ -89,3 +89,5 @@ Finanzas ofrece accesos para gasto, ahorro y presupuesto. El concepto puede gene
 La rutina se muestra en filas horarias o de 30 minutos, conservando la hora exacta de cada actividad. La vista abarca al menos de 09:00 a 23:00 y se amplía si hay actividades fuera de ese rango. Los espacios libres no se interpretan como obligaciones ni como continuación de la actividad anterior.
 
 Toca un espacio para añadir una actividad solo a esa fecha. La semana base y los demás días se conservan. El detalle de una rutina personal se carga desde el archivo privado, sin incluirlo en el sitio público.
+
+Para revisar una propuesta de horario ya cargada, la importación también ofrece **Actualizar solo semanas base**. Sustituye las versiones con la misma fecha o identificador y conserva los demás datos y las excepciones diarias. Se guarda una copia recuperable antes de confirmar.

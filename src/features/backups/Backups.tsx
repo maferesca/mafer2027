@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { backupText, parseBackup, mergeData } from "../../lib/data";
+import {
+  backupText,
+  parseBackup,
+  mergeData,
+  updateRoutineVersions,
+} from "../../lib/data";
 import type { Data } from "../../lib/data";
 import { recovery } from "../../lib/storage";
 export function Backups({
@@ -13,7 +18,7 @@ export function Backups({
 }) {
   const [pending, setPending] = useState<Data | null>(null);
   const [message, setMessage] = useState("");
-  const [mode, setMode] = useState<"add" | "replace">("add");
+  const [mode, setMode] = useState<"add" | "replace" | "routines">("add");
   const [reading, setReading] = useState(false);
   function download() {
     const url = URL.createObjectURL(
@@ -94,16 +99,21 @@ export function Backups({
             <select
               disabled={busy}
               value={mode}
-              onChange={(e) => setMode(e.target.value as "add" | "replace")}
+              onChange={(e) =>
+                setMode(e.target.value as "add" | "replace" | "routines")
+              }
             >
               <option value="add">Añadir y conservar lo que ya tengo</option>
+              <option value="routines">Actualizar solo semanas base</option>
               <option value="replace">Reemplazar todo con este archivo</option>
             </select>
           </label>
           <p>
             {mode === "add"
               ? "Se añaden los elementos nuevos. Si ya existe el mismo elemento o una rutina con la misma fecha de inicio, se conserva el actual. Puedes cargar el mismo archivo otra vez sin duplicarlo."
-              : "Se reemplazarán todos los datos actuales, también los que no aparezcan en este archivo."}
+              : mode === "routines"
+                ? "Se sustituyen las semanas base con la misma fecha de inicio. Tus registros, hábitos, metas y cambios por fecha se conservan."
+                : "Se reemplazarán todos los datos actuales, también los que no aparezcan en este archivo."}
           </p>
           <p>
             Este respaldo contiene {pending.versions.length} versiones y{" "}
@@ -119,7 +129,11 @@ export function Backups({
               onClick={async () => {
                 try {
                   const next =
-                    mode === "add" ? mergeData(data, pending) : pending;
+                    mode === "add"
+                      ? mergeData(data, pending)
+                      : mode === "routines"
+                        ? updateRoutineVersions(data, pending)
+                        : pending;
                   if (await commit(next, true)) {
                     setPending(null);
                     setMessage("Datos importados.");
@@ -133,7 +147,7 @@ export function Backups({
                 }
               }}
             >
-              {mode === "add" ? "Confirmar carga" : "Confirmar reemplazo"}
+              {mode === "replace" ? "Confirmar reemplazo" : "Confirmar carga"}
             </button>
             <button disabled={busy} onClick={() => setPending(null)}>
               Cancelar importación
