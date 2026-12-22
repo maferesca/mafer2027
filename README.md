@@ -16,7 +16,7 @@ Una app personal para organizar el día a día desde el teléfono. Está hecha c
 - Hogar con tareas recurrentes y registro de realización por fecha.
 - Registros de salud, revisión semanal y activación de módulos por fecha.
 
-Los nuevos módulos están en **Más**. Cada uno permite crear, editar y eliminar registros. Los vínculos se validan: si un registro tiene dependencias, primero hay que editarlas o quitarlas para poder borrarlo.
+Los módulos se abren desde **Ámbitos**. Cada uno permite crear, editar y eliminar registros. Los vínculos se validan: si un registro tiene dependencias, primero hay que editarlas o quitarlas para poder borrarlo.
 
 ## Desarrollo
 
@@ -60,7 +60,7 @@ Los formularios de los módulos comparten una estructura definida en `workspace/
 
 ## Datos y respaldos
 
-Todo se guarda en IndexedDB en el navegador, sin cuenta ni sincronización. El código publicado no contiene datos personales. Para cargar datos iniciales, usa Más → Mis respaldos → Importar archivo JSON.
+Todo se guarda en IndexedDB en el navegador, sin cuenta ni sincronización. El código publicado no contiene datos personales. Para cargar datos iniciales, usa Ajustes → Mis respaldos → Importar archivo JSON.
 
 Puedes añadir conservando lo que ya tienes o reemplazar todo después de confirmar. Se conserva una copia recuperable local del estado previo. Repetir el mismo archivo no duplica identificadores; en conflictos se conserva el registro actual. El formato actual es 4 y admite los formatos anteriores 1, 2 y 3.
 

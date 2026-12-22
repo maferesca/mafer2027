@@ -71,10 +71,6 @@ export function Goals({ data, busy, commit }: Props) {
       <h1>
         Metas y <em>pendientes.</em>
       </h1>
-      <p className="intro">
-        Convierte una meta en pasos concretos o anota algo suelto. Tú eliges la
-        prioridad y la fecha.
-      </p>
       <div className="actions">
         <button disabled={busy} onClick={() => create("goal")}>
           Nueva meta

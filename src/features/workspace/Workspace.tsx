@@ -101,10 +101,6 @@ export function Workspace({
     <section className="workspace-panel">
       <p className="eyebrow">TU ESPACIO</p>
       <h1>{moduleNames[module]}</h1>
-      <p className="intro">
-        Tus registros se guardan en este dispositivo y se incluyen en los
-        respaldos.
-      </p>
       {["finances", "food", "home", "calendar", "languages"].includes(
         module,
       ) && (
@@ -171,13 +167,16 @@ export function Workspace({
             Meta mínima: {money(summary.minimum)} · ideal:{" "}
             {money(summary.ideal)}
           </p>
-          <p className="status-note">
-            {summary.hasBudget
-              ? "El presupuesto es una planificación, no un ingreso recibido."
-              : "Sin presupuesto para esta semana: el disponible solo refleja movimientos registrados."}{" "}
-            El saldo no gastado no se cuenta como ahorro. Los retiros restan al
-            ahorro transferido de la semana.
-          </p>
+          <details className="inline-help">
+            <summary>Cómo funciona</summary>
+            <p className="status-note">
+              {summary.hasBudget
+                ? "El presupuesto es una planificación, no un ingreso recibido."
+                : "Sin presupuesto para esta semana: el disponible solo refleja movimientos registrados."}{" "}
+              El saldo no gastado no se cuenta como ahorro. Los retiros restan
+              al ahorro transferido de la semana.
+            </p>
+          </details>
         </section>
       )}
       {module === "university" && (
@@ -257,11 +256,14 @@ export function Workspace({
               {e.values.meal}: {e.values.title}
             </p>
           ))}
-          <p className="status-note">
-            Un menú con fecha sustituye solo esa comida ese día. Sin fecha se
-            repite cada semana. Las cantidades de ingredientes se conservan como
-            las escribiste.
-          </p>
+          <details className="inline-help">
+            <summary>Cómo funciona</summary>
+            <p className="status-note">
+              Un menú con fecha sustituye solo esa comida ese día. Sin fecha se
+              repite cada semana. Las cantidades de ingredientes se conservan
+              como las escribiste.
+            </p>
+          </details>
           <button disabled={busy} onClick={() => void shopping()}>
             Generar despensa para 7 días
           </button>
@@ -452,27 +454,30 @@ export function Workspace({
             <article className="plan-card" key={e.id}>
               <span className="tag">{specs[e.kind].name}</span>
               <h2>{e.values.title}</h2>
-              {specs[e.kind].fields
-                .filter((f) => f.key !== "title" && e.values[f.key])
-                .map((f) => (
-                  <p className="entry-field" key={f.key}>
-                    <strong>{f.label}: </strong>
-                    {f.type === "url" ? (
-                      <a
-                        href={e.values[f.key]}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Abrir enlace oficial
-                      </a>
-                    ) : f.ref ? (
-                      data.entries.find((x) => x.id === e.values[f.key])?.values
-                        .title
-                    ) : (
-                      e.values[f.key]
-                    )}
-                  </p>
-                ))}
+              <details className="entry-details">
+                <summary>Detalles</summary>
+                {specs[e.kind].fields
+                  .filter((f) => f.key !== "title" && e.values[f.key])
+                  .map((f) => (
+                    <p className="entry-field" key={f.key}>
+                      <strong>{f.label}: </strong>
+                      {f.type === "url" ? (
+                        <a
+                          href={e.values[f.key]}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Abrir enlace oficial
+                        </a>
+                      ) : f.ref ? (
+                        data.entries.find((x) => x.id === e.values[f.key])
+                          ?.values.title
+                      ) : (
+                        e.values[f.key]
+                      )}
+                    </p>
+                  ))}
+              </details>
               <div className="actions">
                 <button
                   disabled={busy}

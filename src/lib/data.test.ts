@@ -452,3 +452,49 @@ test("activación por etapa y registros de tareas domésticas sin duplicados", a
     false,
   );
 });
+
+test("panel visual usa datos reales y excluye pausas del día", async () => {
+  const { dailyHabits, areaMetric, nextActivity } =
+    await import("../features/dashboard/metrics.ts");
+  const habit = {
+    id: "h",
+    name: "Prueba",
+    kind: "check" as const,
+    target: 1,
+    unit: "vez",
+    from: "2027-01-01",
+  };
+  const data = {
+    ...emptyData(),
+    habits: [habit],
+    habitRecords: [
+      { habitId: "h", date: "2027-01-04", value: 1, paused: true },
+    ],
+  };
+  assert.deepEqual(dailyHabits(data, "2027-01-04"), { value: 0, target: 0 });
+  assert.deepEqual(
+    dailyHabits(
+      { ...data, habitRecords: [{ ...data.habitRecords[0], paused: false }] },
+      "2027-01-04",
+    ),
+    { value: 1, target: 1 },
+  );
+  assert.equal(areaMetric(data, "finances", "2027-01-04").target, undefined);
+  assert.equal(areaMetric(data, "learning", "2027-01-04").value, 0);
+  const activity = {
+    id: "v",
+    from: "2027-01-01",
+    blocks: [
+      { id: "am", title: "Temprano", time: "09:00", days: [1] },
+      { id: "pm", title: "Después", time: "15:00", days: [1] },
+    ],
+  };
+  assert.equal(
+    nextActivity({ ...data, versions: [activity] }, "2027-01-04", "10:00")?.id,
+    "pm",
+  );
+  assert.equal(
+    nextActivity({ ...data, versions: [activity] }, "2027-01-04", "16:00"),
+    null,
+  );
+});

@@ -156,10 +156,6 @@ export function Routines({ data, busy, commit }: Props) {
       <h1>
         Mi <em>agenda.</em>
       </h1>
-      <p className="intro">
-        Crea una semana base o cambia solo un día. Las versiones anteriores se
-        conservan.
-      </p>
       <fieldset disabled={busy || draft !== null}>
         <legend>Consultar agenda</legend>
         <label>

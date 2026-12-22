@@ -1,0 +1,181 @@
+import { dayBlocks, habitProgress, weekStart } from "../../lib/data.ts";
+import type { Data } from "../../lib/data.ts";
+import { financeSummary, menuFor, weightedGrade } from "../workspace/schema.ts";
+export const areas = [
+  {
+    id: "health",
+    name: "Salud",
+    symbol: "♡",
+    modules: [["health", "Mis registros"]],
+  },
+  {
+    id: "learning",
+    name: "Aprendizaje",
+    symbol: "✦",
+    modules: [
+      ["languages", "Idiomas"],
+      ["university", "Universidad"],
+    ],
+  },
+  {
+    id: "projects",
+    name: "Proyectos",
+    symbol: "⚑",
+    modules: [["projects", "Mis proyectos"]],
+  },
+  {
+    id: "finances",
+    name: "Finanzas",
+    symbol: "$",
+    modules: [["finances", "Mis finanzas"]],
+  },
+  {
+    id: "food",
+    name: "Alimentación",
+    symbol: "◒",
+    modules: [["food", "Mi menú y despensa"]],
+  },
+  {
+    id: "home",
+    name: "Hogar",
+    symbol: "⌂",
+    modules: [["home", "Mi departamento"]],
+  },
+  {
+    id: "opportunities",
+    name: "Oportunidades",
+    symbol: "✧",
+    modules: [["opportunities", "Mis oportunidades"]],
+  },
+] as const;
+export function dailyHabits(data: Data, date: string) {
+  const habits = data.habits
+    .filter((h) => h.from <= date && h.kind !== "sessions")
+    .filter((h) => !habitProgress(data, h, date).paused);
+  return {
+    value: habits.filter((h) => {
+      const p = habitProgress(data, h, date);
+      return p.value >= p.target;
+    }).length,
+    target: habits.length,
+  };
+}
+export function areaMetric(
+  data: Data,
+  id: string,
+  date: string,
+): { value: number; target?: number; label: string; detail: string } {
+  const e = data.entries;
+  if (id === "health") {
+    const n = e.filter(
+      (x) => x.kind === "health" && x.values.date === date,
+    ).length;
+    return {
+      value: n,
+      label: "registros hoy",
+      detail: "Registros de salud de esta fecha",
+    };
+  }
+  if (id === "learning") {
+    const n = e
+      .filter(
+        (x) =>
+          x.kind === "language" && weekStart(x.values.date) === weekStart(date),
+      )
+      .reduce((s, x) => s + Number(x.values.minutes), 0);
+    const semester = e.filter((x) => x.kind === "subject").at(-1)
+      ?.values.semester;
+    const grade = semester ? weightedGrade(e, semester) : null;
+    return {
+      value: n,
+      label: "min esta semana",
+      detail:
+        grade !== null
+          ? `Promedio ${semester}: ${grade.toFixed(1)}`
+          : "Idiomas y universidad",
+    };
+  }
+  if (id === "projects") {
+    const tasks = e.filter((x) => x.kind === "projectTask");
+    return {
+      value: tasks.filter((x) => x.values.status === "Hecho").length,
+      target: tasks.length,
+      label: "actividades hechas",
+      detail: `${e.filter((x) => x.kind === "project").length} proyectos`,
+    };
+  }
+  if (id === "finances") {
+    const f = financeSummary(e, weekStart(date));
+    return {
+      value: f.saving / 100,
+      target: f.hasBudget && f.ideal > 0 ? f.ideal / 100 : undefined,
+      label: "MXN ahorro neto",
+      detail: f.hasBudget
+        ? `Meta semanal $${f.ideal / 100}`
+        : "Sin meta semanal configurada",
+    };
+  }
+  if (id === "food")
+    return {
+      value: menuFor(e, date).length,
+      target: 3,
+      label: "comidas planeadas",
+      detail: "Menú para esta fecha",
+    };
+  if (id === "home") {
+    const day = [
+      "Domingo",
+      "Lunes",
+      "Martes",
+      "Miércoles",
+      "Jueves",
+      "Viernes",
+      "Sábado",
+    ][new Date(`${date}T12:00:00`).getDay()];
+    const chores = e.filter(
+      (x) =>
+        x.kind === "chore" &&
+        (x.values.day === "Diario" || x.values.day === day),
+    );
+    return {
+      value: chores.filter((c) =>
+        e.some(
+          (x) =>
+            x.kind === "choreDone" &&
+            x.values.chore === c.id &&
+            x.values.date === date,
+        ),
+      ).length,
+      target: chores.length,
+      label: "tareas hechas",
+      detail: "Tareas programadas para esta fecha",
+    };
+  }
+  const open = e.filter(
+    (x) =>
+      x.kind === "opportunity" &&
+      !["No aceptada", "Cerrada"].includes(x.values.status),
+  ).length;
+  return {
+    value: open,
+    label: "en seguimiento",
+    detail: "Convocatorias y experiencias",
+  };
+}
+export function nextActivity(data: Data, date: string, time: string) {
+  const items = [
+    ...dayBlocks(data, date).map((x) => ({
+      id: x.id,
+      title: x.title,
+      time: x.time,
+    })),
+    ...data.entries
+      .filter((x) => x.kind === "event" && x.values.date === date)
+      .map((x) => ({
+        id: x.id,
+        title: x.values.title,
+        time: x.values.time || "",
+      })),
+  ].sort((a, b) => a.time.localeCompare(b.time));
+  return items.find((x) => x.time >= time) ?? null;
+}

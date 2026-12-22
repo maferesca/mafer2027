@@ -171,10 +171,6 @@ export function Habits({ data, busy, commit }: Props) {
       <h1>
         Mis <em>hábitos.</em>
       </h1>
-      <p className="intro">
-        Elige qué quieres registrar. Puedes volver a días anteriores sin cambiar
-        tus objetivos.
-      </p>
       <label>
         Fecha de registro
         <input
@@ -193,11 +189,14 @@ export function Habits({ data, busy, commit }: Props) {
           ? `${complete} de ${daily.length} objetivos diarios completados`
           : "Sin objetivos diarios activos para esta fecha."}
       </p>
-      <p className="status-note">
-        Los diarios pausados no cuentan en el total. Las sesiones semanales se
-        cuentan aparte, de lunes a domingo; los descansos no son fallos y no
-        cambian la meta semanal.
-      </p>
+      <details className="inline-help">
+        <summary>Cómo funciona</summary>
+        <p className="status-note">
+          Los diarios pausados no cuentan en el total. Las sesiones semanales se
+          cuentan aparte, de lunes a domingo; los descansos no son fallos y no
+          cambian la meta semanal.
+        </p>
+      </details>
       <button disabled={busy} onClick={() => setCreating(!creating)}>
         {creating ? "Cerrar formulario" : "Crear hábito"}
       </button>
