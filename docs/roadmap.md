@@ -14,7 +14,9 @@ Vamos a construir la primera versión por etapas, manteniendo todos los módulos
 - [x] Añadir almacenamiento local y respaldos de la agenda.
 - [x] Implementar plantillas semanales versionadas y cambios por fecha.
 - [ ] Añadir registros de cumplimiento e historial de actividad realizada.
-- [ ] Construir los formularios y flujos de cada módulo.
+- [x] Hábitos diarios, cantidades, sesiones semanales, pausas y registro por fecha.
+- [ ] Edición versionada y archivo de hábitos, días configurables y objetivos cuantitativos semanales.
+- [ ] Construir los formularios y flujos de los demás módulos.
 - [ ] Conectar estadísticas con los registros guardados.
 - [ ] Añadir ajustes y activación de módulos.
 - [ ] Preparar manifiesto, iconos y caché para la PWA.

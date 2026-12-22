@@ -6,7 +6,7 @@ Una app para tener la organización del día a día en un solo lugar. La estamos
 
 Ya tenemos la base con React, TypeScript y Vite, una pantalla de inicio, navegación inferior y el listado de módulos. El diseño usa fondos claros, rosa y rojo vino.
 
-La agenda ya permite crear versiones de una semana base y cambios para una fecha concreta. Los datos se guardan en IndexedDB y se pueden exportar e importar desde Más → Mis respaldos. Los demás módulos siguen en preparación. La instalación como PWA y el modo sin conexión todavía están pendientes.
+La agenda ya permite crear versiones de una semana base y cambios para una fecha concreta. Los datos se guardan en IndexedDB y se pueden exportar e importar desde Más → Mis respaldos. Hábitos ya permite crear actividades diarias (marcar o registrar cantidades), objetivos de sesiones por semana, pausas y edición de registros anteriores. Los demás módulos siguen en preparación. La instalación como PWA y el modo sin conexión todavía están pendientes.
 
 ## Cómo correrla
 
@@ -34,7 +34,7 @@ npm run build      # Revisa los tipos y genera dist/
 npm run preview    # Sirve la compilación para revisarla localmente
 ```
 
-`preview` no publica la app. `npm test` ejecuta las pruebas de las reglas de datos con Node.js 24.
+`preview` no publica la app. `npm test` ejecuta las pruebas de agenda, hábitos, migración y respaldos con Node.js 24.
 
 ## Cómo está organizado
 
@@ -77,3 +77,11 @@ En GitHub → Settings → Pages, la fuente debe ser **GitHub Actions**. El resu
 La interfaz publicada es pública. Los datos introducidos se quedan en el navegador y no se incluyen en la publicación. Los datos del enlace de vista previa no se trasladan automáticamente al dominio de Pages: hay que exportarlos e importarlos. Otros sitios bajo el mismo origen de GitHub Pages comparten el ámbito de almacenamiento del navegador; evita alojar código no confiable en ese origen.
 
 La publicación web todavía no añade instalación PWA ni modo sin conexión.
+
+## Usar hábitos
+
+Desde Hábitos puedes crear un hábito con nombre, tipo, objetivo y fecha de inicio. Elige la fecha para registrar o corregir un valor. En esta entrega, los hábitos diarios aplican todos los días desde su inicio y las sesiones semanales se cuentan de lunes a domingo, una por fecha.
+
+Pausar un día conserva su valor y lo excluye del resumen diario. En sesiones semanales, un registro pausado no suma una sesión, pero la meta semanal se mantiene. Borrar registro elimina solo el valor de esa fecha, después de confirmar.
+
+Los objetivos y nombres todavía no se pueden editar ni archivar; la configuración por días y los objetivos cuantitativos semanales siguen pendientes. Los respaldos nuevos usan formato 2 e incluyen hábitos; los respaldos anteriores de agenda siguen siendo importables. Importarlos reemplaza todos los datos, incluidos hábitos, después de confirmar y conservar una copia recuperable.

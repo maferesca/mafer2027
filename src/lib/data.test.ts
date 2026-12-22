@@ -1,3 +1,4 @@
+import type { Data } from "./data.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -35,7 +36,7 @@ test("respaldo de ida y vuelta y rechazo de estructura desconocida", () => {
   assert.deepEqual(parseBackup(backupText(data)), data);
   assert.throws(() => parseBackup("{"));
   assert.throws(() =>
-    parseBackup(backupText(data).replace('"version": 1', '"version": 2')),
+    parseBackup(backupText(data).replace('"version": 2', '"version": 99')),
   );
   assert.throws(() => parseBackup(backupText(data).replace("09:00", "25:00")));
   assert.throws(() =>
@@ -43,4 +44,105 @@ test("respaldo de ida y vuelta y rechazo de estructura desconocida", () => {
   );
   assert.equal(validDate("2027-02-29"), false);
   assert.equal(validDate("2028-02-29"), true);
+});
+
+test("los datos y respaldos anteriores migran sin perder la agenda", async () => {
+  const { migrateData } = await import("./data.ts");
+  const legacy = {
+    versions: [{ id: "v1", from: "2027-01-01", blocks: [block] }],
+    overrides: [],
+  };
+  const migrated = migrateData(legacy);
+  assert.deepEqual(migrated.versions, legacy.versions);
+  assert.deepEqual(migrated.habits, []);
+  assert.deepEqual(
+    parseBackup(
+      JSON.stringify({
+        app: "mafer2027",
+        version: 1,
+        exportedAt: "2027-01-01T00:00:00Z",
+        data: legacy,
+      }),
+    ),
+    migrated,
+  );
+  assert.throws(() => migrateData({ ...legacy, unknown: [] }));
+});
+
+test("sesiones: un registro por fecha, descansos y límites de semana", async () => {
+  const { putHabitRecord, habitProgress } = await import("./data.ts");
+  const habit = {
+    id: "h1",
+    name: "Ejemplo",
+    kind: "sessions" as const,
+    target: 4,
+    unit: "sesiones",
+    from: "2027-01-01",
+  };
+  let data: Data = { ...emptyData(), habits: [habit] };
+  const put = (date: string, value: number, paused = false) => {
+    data = putHabitRecord(
+      data,
+      { habitId: habit.id, date, value, paused },
+      "2027-01-31",
+    );
+  };
+  put("2027-01-04", 1);
+  put("2027-01-04", 1);
+  put("2027-01-05", 1);
+  put("2027-01-06", 1, true);
+  assert.equal(data.habitRecords.length, 3);
+  assert.equal(habitProgress(data, habit, "2027-01-10").value, 2);
+  put("2027-01-06", 1, false);
+  assert.equal(habitProgress(data, habit, "2027-01-10").value, 3);
+  assert.equal(habitProgress(data, habit, "2027-01-11").value, 0);
+  assert.throws(() =>
+    putHabitRecord(
+      data,
+      { habitId: "missing", date: "2027-01-04", value: 1, paused: false },
+      "2027-01-31",
+    ),
+  );
+  assert.throws(() =>
+    putHabitRecord(
+      data,
+      { habitId: habit.id, date: "2027-02-01", value: 1, paused: false },
+      "2027-01-31",
+    ),
+  );
+});
+
+test("cantidades y pausas sobreviven al respaldo y se rechazan valores inválidos", async () => {
+  const { putHabitRecord, habitProgress } = await import("./data.ts");
+  const habit = {
+    id: "h2",
+    name: "Ejemplo cuantitativo",
+    kind: "amount" as const,
+    target: 20,
+    unit: "min",
+    from: "2027-01-01",
+  };
+  let data: Data = { ...emptyData(), habits: [habit] };
+  data = putHabitRecord(
+    data,
+    { habitId: "h2", date: "2027-01-04", value: 25.5, paused: true },
+    "2027-01-31",
+  );
+  const restored = parseBackup(backupText(data));
+  assert.deepEqual(restored, data);
+  assert.deepEqual(habitProgress(restored, habit, "2027-01-04"), {
+    value: 25.5,
+    target: 20,
+    paused: true,
+  });
+  assert.throws(() =>
+    putHabitRecord(
+      data,
+      { habitId: "h2", date: "2027-01-04", value: -1, paused: false },
+      "2027-01-31",
+    ),
+  );
+  assert.throws(() =>
+    parseBackup(backupText(data).replace('"target": 20', '"target": 0')),
+  );
 });

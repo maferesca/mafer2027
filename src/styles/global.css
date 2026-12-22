@@ -420,3 +420,73 @@ summary {
 [role="alert"] {
   color: var(--wine);
 }
+/* Hábitos */
+.habits-panel button {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--wine);
+  padding: 12px 16px;
+  min-height: 44px;
+  font-size: var(--text-small);
+}
+select {
+  font: inherit;
+  font-size: var(--text-body);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 10px;
+  width: 100%;
+}
+select:focus-visible {
+  outline: 2px solid var(--wine);
+  outline-offset: 2px;
+}
+.habit-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+.habit-card {
+  padding: 20px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+.habit-card h2 {
+  margin: 0 0 8px;
+}
+.habit-meta {
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+.habit-progress,
+.habit-summary {
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.habit-card progress {
+  accent-color: var(--rose);
+  width: 100%;
+  height: 12px;
+}
+.pause-toggle {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.pause-toggle input {
+  width: 20px;
+  min-height: 24px;
+  accent-color: var(--wine);
+}
+.habit-card {
+  min-width: 0;
+}
+.habit-card input[type="number"] {
+  width: 100%;
+}

@@ -9,7 +9,23 @@ export interface RoutineVersion {
   from: string;
   blocks: Block[];
 }
+export interface Habit {
+  id: string;
+  name: string;
+  kind: "check" | "amount" | "sessions";
+  target: number;
+  unit: string;
+  from: string;
+}
+export interface HabitRecord {
+  habitId: string;
+  date: string;
+  value: number;
+  paused: boolean;
+}
 export interface Data {
+  habits: Habit[];
+  habitRecords: HabitRecord[];
   versions: RoutineVersion[];
   overrides: { date: string; blocks: Block[] }[];
 }
@@ -17,7 +33,12 @@ export interface Stored {
   revision: number;
   data: Data;
 }
-export const emptyData = (): Data => ({ versions: [], overrides: [] });
+export const emptyData = (): Data => ({
+  versions: [],
+  overrides: [],
+  habits: [],
+  habitRecords: [],
+});
 export function localDate(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
@@ -67,7 +88,8 @@ function blocks(v: unknown): v is Block[] {
 }
 export function validateData(v: unknown): Data {
   if (
-    !obj(v, ["versions", "overrides"]) ||
+    !obj(v, ["versions", "overrides", "habits", "habitRecords"]) ||
+    !validHabits(v.habits, v.habitRecords) ||
     !Array.isArray(v.versions) ||
     !Array.isArray(v.overrides) ||
     v.versions.length > 2000 ||
@@ -130,7 +152,7 @@ export function backupText(data: Data) {
   return JSON.stringify(
     {
       app: "mafer2027",
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       data: validateData(data),
     },
@@ -148,10 +170,118 @@ export function parseBackup(text: string): Data {
   if (
     !obj(v, ["app", "version", "exportedAt", "data"]) ||
     v.app !== "mafer2027" ||
-    v.version !== 1 ||
+    (v.version !== 1 && v.version !== 2) ||
     typeof v.exportedAt !== "string" ||
     !Number.isFinite(Date.parse(v.exportedAt))
   )
     throw new Error("Este respaldo no es compatible con la app.");
-  return validateData(v.data);
+  return v.version === 1 ? migrateData(v.data) : validateData(v.data);
+}
+
+function validHabits(habits: unknown, records: unknown): boolean {
+  if (
+    !Array.isArray(habits) ||
+    habits.length > 500 ||
+    !Array.isArray(records) ||
+    records.length > 100000
+  )
+    return false;
+  if (
+    !habits.every(
+      (h) =>
+        obj(h, ["id", "name", "kind", "target", "unit", "from"]) &&
+        id(h.id) &&
+        typeof h.name === "string" &&
+        h.name.trim().length > 0 &&
+        h.name.length <= 80 &&
+        ["check", "amount", "sessions"].includes(h.kind as string) &&
+        typeof h.target === "number" &&
+        Number.isFinite(h.target) &&
+        h.target > 0 &&
+        h.target <= 1000000 &&
+        (h.kind !== "check" || h.target === 1) &&
+        (h.kind !== "sessions" ||
+          (Number.isInteger(h.target) && h.target <= 7)) &&
+        typeof h.unit === "string" &&
+        h.unit.trim().length > 0 &&
+        h.unit.length <= 24 &&
+        validDate(h.from),
+    ) ||
+    !unique(habits.map((h) => h.id))
+  )
+    return false;
+  return (
+    records.every((r) => {
+      if (
+        !obj(r, ["habitId", "date", "value", "paused"]) ||
+        !validDate(r.date) ||
+        typeof r.value !== "number" ||
+        !Number.isFinite(r.value) ||
+        r.value < 0 ||
+        r.value > 1000000 ||
+        typeof r.paused !== "boolean"
+      )
+        return false;
+      const h = habits.find((h) => h.id === r.habitId);
+      return (
+        h &&
+        r.date >= h.from &&
+        (h.kind === "amount" || r.value === 0 || r.value === 1)
+      );
+    }) && unique(records.map((r) => `${r.habitId}|${r.date}`))
+  );
+}
+// Compatibility is explicit: unknown fields are never discarded.
+export function migrateData(value: unknown): Data {
+  if (obj(value, ["versions", "overrides"]))
+    return validateData({ ...value, habits: [], habitRecords: [] });
+  return validateData(value);
+}
+export function weekStart(date: string): string {
+  const d = new Date(`${date}T12:00:00`);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return localDate(d);
+}
+export function habitProgress(
+  data: Data,
+  habit: Habit,
+  date: string,
+): { value: number; target: number; paused: boolean } {
+  const record = data.habitRecords.find(
+    (r) => r.habitId === habit.id && r.date === date,
+  );
+  if (habit.kind === "sessions") {
+    const start = weekStart(date);
+    // A session counts once per date; future entries are not allowed through the UI.
+    const value = data.habitRecords.filter(
+      (r) =>
+        r.habitId === habit.id &&
+        weekStart(r.date) === start &&
+        !r.paused &&
+        r.value > 0,
+    ).length;
+    return { value, target: habit.target, paused: record?.paused ?? false };
+  }
+  return {
+    value: record?.value ?? 0,
+    target: habit.target,
+    paused: record?.paused ?? false,
+  };
+}
+export function putHabitRecord(
+  data: Data,
+  record: HabitRecord,
+  today = localDate(),
+): Data {
+  if (record.date > today)
+    throw new Error("Los registros se guardan para hoy o fechas anteriores.");
+  return validateData({
+    ...data,
+    habitRecords: [
+      ...data.habitRecords.filter(
+        (r) => r.habitId !== record.habitId || r.date !== record.date,
+      ),
+      record,
+    ],
+  });
 }

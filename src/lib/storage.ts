@@ -1,4 +1,4 @@
-import { emptyData, validateData } from "./data";
+import { emptyData, validateData, migrateData } from "./data";
 import type { Data, Stored } from "./data";
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -25,7 +25,7 @@ export async function load(): Promise<Stored> {
         const v = r.result as Stored | undefined;
         resolve(
           v
-            ? { ...v, data: validateData(v.data) }
+            ? { ...v, data: migrateData(v.data) }
             : { revision: 0, data: emptyData() },
         );
       } catch (e) {
@@ -84,7 +84,7 @@ export async function recovery(): Promise<Data | null> {
     tx.oncomplete = () => {
       db.close();
       try {
-        resolve(r.result ? validateData(r.result) : null);
+        resolve(r.result ? migrateData(r.result) : null);
       } catch (e) {
         reject(e);
       }

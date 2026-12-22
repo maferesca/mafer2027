@@ -5,6 +5,7 @@ import { load, save } from "../lib/storage";
 import { localDate } from "../lib/data";
 import type { Data, Stored } from "../lib/data";
 import { Routines, DayList } from "../features/routines/Routines";
+import { Habits } from "../features/habits/Habits";
 import { Backups } from "../features/backups/Backups";
 
 const tabs = ["Hoy", "Agenda", "Hábitos", "Metas", "Más"] as const;
@@ -134,8 +135,9 @@ export function App() {
               Mi <em>espacio.</em>
             </h1>
             <p className="intro">
-              Tu espacio está creciendo. Puedes organizar tu rutina y gestionar
-              respaldos; los demás módulos siguen en preparación.
+              Tu espacio está creciendo. Puedes organizar tu rutina, registrar
+              hábitos y gestionar respaldos; los demás módulos siguen en
+              preparación.
             </p>
             {stored && (
               <Backups data={stored.data} busy={busy} commit={commit} />
@@ -151,7 +153,9 @@ export function App() {
                     <p>{module.description}</p>
                   </div>
                   <span className="module-state">
-                    {module.id === "routines" || module.id === "calendar"
+                    {module.id === "routines" ||
+                    module.id === "calendar" ||
+                    module.id === "habits"
                       ? "Base lista"
                       : "Por crear"}
                   </span>
@@ -168,6 +172,8 @@ export function App() {
           </>
         ) : tab === "Agenda" ? (
           stored && <Routines data={stored.data} busy={busy} commit={commit} />
+        ) : tab === "Hábitos" ? (
+          stored && <Habits data={stored.data} busy={busy} commit={commit} />
         ) : (
           <>
             <p className="eyebrow">MAFER 2027</p>
