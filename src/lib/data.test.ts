@@ -36,7 +36,7 @@ test("respaldo de ida y vuelta y rechazo de estructura desconocida", () => {
   assert.deepEqual(parseBackup(backupText(data)), data);
   assert.throws(() => parseBackup("{"));
   assert.throws(() =>
-    parseBackup(backupText(data).replace('"version": 4', '"version": 99')),
+    parseBackup(backupText(data).replace('"version": 5', '"version": 99')),
   );
   assert.throws(() => parseBackup(backupText(data).replace("09:00", "25:00")));
   assert.throws(() =>
@@ -221,7 +221,7 @@ test("respaldo v2 preserva hábitos al añadir metas vacías", () => {
     parseBackup(
       JSON.stringify({
         app: "mafer2027",
-        version: 4,
+        version: 5,
         exportedAt: "2027-01-01T00:00:00Z",
         data: old,
       }),
@@ -572,4 +572,42 @@ test("actualizar semanas conserva registros y excepciones existentes", async () 
   assert.equal(next.versions[0].blocks[0].title, "Detalle nuevo");
   assert.deepEqual(next.overrides, old.overrides);
   assert.equal(old.versions[0].blocks[0].title, "Prueba");
+});
+
+test("elegir alternativa modifica solo la fecha y conserva opciones", async () => {
+  const { chooseBlock } = await import("./data.ts");
+  const base = {
+    ...block,
+    title: "Opción A",
+    choices: ["Opción A", "Opción B"],
+  };
+  const data = addVersion(emptyData(), "2027-01-04", [base], "2027-01-01");
+  const next = chooseBlock(data, "2027-01-04", "one", "Opción B");
+  assert.equal(dayBlocks(next, "2027-01-04")[0].title, "Opción B");
+  assert.equal(dayBlocks(next, "2027-01-11")[0].title, "Opción A");
+  assert.deepEqual(next.versions, data.versions);
+  assert.deepEqual(parseBackup(backupText(next)), next);
+  assert.throws(() =>
+    chooseBlock(data, "2027-01-04", "one", "Fuera de este ámbito"),
+  );
+});
+
+test("alternativas vacías o campos desconocidos se rechazan", () => {
+  const data = addVersion(emptyData(), "2027-01-04", [block], "2027-01-01");
+  assert.throws(() =>
+    parseBackup(
+      backupText(data).replace(
+        '"title": "Prueba"',
+        '"title": "Prueba", "choices": []',
+      ),
+    ),
+  );
+  assert.throws(() =>
+    parseBackup(
+      backupText(data).replace(
+        '"title": "Prueba"',
+        '"title": "Prueba", "unknown": []',
+      ),
+    ),
+  );
 });

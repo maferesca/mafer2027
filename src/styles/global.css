@@ -1173,3 +1173,16 @@ textarea:focus-visible {
 .routine-panel .hour-free {
   color: var(--muted);
 }
+.hour-activity select {
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  padding: 4px 24px 4px 0;
+  white-space: normal;
+}
+.hour-activity:has(select) {
+  padding: 8px 12px;
+  align-items: center;
+}

@@ -91,3 +91,5 @@ La rutina se muestra en filas horarias o de 30 minutos, conservando la hora exac
 Toca un espacio para añadir una actividad solo a esa fecha. La semana base y los demás días se conservan. El detalle de una rutina personal se carga desde el archivo privado, sin incluirlo en el sitio público.
 
 Para revisar una propuesta de horario ya cargada, la importación también ofrece **Actualizar solo semanas base**. Sustituye las versiones con la misma fecha o identificador y conserva los demás datos y las excepciones diarias. Se guarda una copia recuperable antes de confirmar.
+
+Los bloques de rutina pueden incluir alternativas predefinidas del mismo ámbito. En Agenda, selecciona la actividad del bloque para cambiarla solo en la fecha consultada. La semana base y los registros de cumplimiento se conservan: planificar una actividad no la marca como realizada. Las alternativas se incluyen en los respaldos de formato 5; los archivos anteriores siguen siendo compatibles.

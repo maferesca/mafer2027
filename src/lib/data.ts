@@ -5,6 +5,7 @@ export interface Block {
   title: string;
   time: string;
   days: number[];
+  choices?: string[];
 }
 export interface RoutineVersion {
   id: string;
@@ -87,7 +88,17 @@ function blocks(v: unknown): v is Block[] {
     v.length <= 500 &&
     v.every(
       (b) =>
-        obj(b, ["id", "title", "time", "days"]) &&
+        (obj(b, ["id", "title", "time", "days"]) ||
+          obj(b, ["id", "title", "time", "days", "choices"])) &&
+        (!Object.hasOwn(b, "choices") ||
+          (Array.isArray(b.choices) &&
+            b.choices.length > 0 &&
+            b.choices.length <= 12 &&
+            b.choices.every(
+              (c) =>
+                typeof c === "string" && c.trim().length > 0 && c.length <= 120,
+            ) &&
+            unique(b.choices))) &&
         id(b.id) &&
         typeof b.title === "string" &&
         b.title.trim().length > 0 &&
@@ -177,7 +188,7 @@ export function backupText(data: Data) {
   return JSON.stringify(
     {
       app: "mafer2027",
-      version: 4,
+      version: 5,
       exportedAt: new Date().toISOString(),
       data: validateData(data),
     },
@@ -198,12 +209,13 @@ export function parseBackup(text: string): Data {
     (v.version !== 1 &&
       v.version !== 2 &&
       v.version !== 3 &&
-      v.version !== 4) ||
+      v.version !== 4 &&
+      v.version !== 5) ||
     typeof v.exportedAt !== "string" ||
     !Number.isFinite(Date.parse(v.exportedAt))
   )
     throw new Error("Este respaldo no es compatible con la app.");
-  return v.version === 4 ? validateData(v.data) : migrateData(v.data);
+  return v.version === 5 ? validateData(v.data) : migrateData(v.data);
 }
 
 function validHabits(habits: unknown, records: unknown): boolean {
@@ -450,6 +462,25 @@ export function updateRoutineVersions(current: Data, incoming: Data): Data {
           !incoming.versions.some((n) => n.id === v.id || n.from === v.from),
       ),
       ...incoming.versions,
+    ],
+  });
+}
+
+export function chooseBlock(
+  data: Data,
+  date: string,
+  id: string,
+  title: string,
+): Data {
+  const blocks = dayBlocks(data, date);
+  const block = blocks.find((b) => b.id === id);
+  if (!block || !block.choices?.includes(title))
+    throw new Error("Elige una de las alternativas del bloque.");
+  return validateData({
+    ...data,
+    overrides: [
+      ...data.overrides.filter((d) => d.date !== date),
+      { date, blocks: blocks.map((b) => (b.id === id ? { ...b, title } : b)) },
     ],
   });
 }

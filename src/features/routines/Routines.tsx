@@ -1,6 +1,12 @@
 import { hourlyRows } from "./hours";
 import { useState } from "react";
-import { addVersion, dayBlocks, localDate, templateAt } from "../../lib/data";
+import {
+  addVersion,
+  dayBlocks,
+  localDate,
+  templateAt,
+  chooseBlock,
+} from "../../lib/data";
 import type { Block, Data } from "../../lib/data";
 export const days = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 type Props = {
@@ -198,7 +204,34 @@ export function Routines({ data, busy, commit }: Props) {
               {row.blocks.map((b) => (
                 <div className="hour-activity" key={b.id}>
                   {b.time !== row.time && <small>{b.time}</small>}
-                  <span>{b.title}</span>
+                  {b.choices?.length ? (
+                    <select
+                      aria-label={`Actividad de las ${b.time}`}
+                      disabled={busy || draft !== null || quick !== null}
+                      value={b.title}
+                      onChange={async (e) => {
+                        try {
+                          await commit(
+                            chooseBlock(data, date, b.id, e.target.value),
+                          );
+                        } catch (error) {
+                          setError(
+                            error instanceof Error
+                              ? error.message
+                              : "No se pudo cambiar.",
+                          );
+                        }
+                      }}
+                    >
+                      {[...new Set([b.title, ...b.choices])].map((title) => (
+                        <option key={title} value={title}>
+                          {title}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span>{b.title}</span>
+                  )}
                 </div>
               ))}
               <button
