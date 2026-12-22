@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { modules } from "../features/modules";
 
 import { load, save } from "../lib/storage";
-import { localDate } from "../lib/data";
+import { Goals } from "../features/goals/Goals";
+import { dueTasks, localDate } from "../lib/data";
 import type { Data, Stored } from "../lib/data";
 import { Routines, DayList } from "../features/routines/Routines";
 import { Habits } from "../features/habits/Habits";
@@ -11,14 +12,6 @@ import { Backups } from "../features/backups/Backups";
 const tabs = ["Hoy", "Agenda", "Hábitos", "Metas", "Más"] as const;
 type Tab = (typeof tabs)[number];
 const symbols = ["◉", "▦", "♡", "⚑", "•••"];
-const descriptions: Record<Exclude<Tab, "Hoy" | "Más">, string> = {
-  Agenda:
-    "Aquí podrás ver tu calendario, editar la semana base y ajustar un día sin cambiar los demás.",
-  Hábitos:
-    "Aquí registrarás tus hábitos diarios y tus objetivos semanales, respetando descansos y pausas.",
-  Metas:
-    "Aquí conectarás tus objetivos con pendientes, prioridades y proyectos.",
-};
 
 export function App() {
   const [tab, setTab] = useState<Tab>("Hoy");
@@ -126,6 +119,35 @@ export function App() {
             <section>
               <h2>Mi día · {localDate()}</h2>
               {stored && <DayList data={stored.data} date={localDate()} />}
+              {stored && (
+                <section aria-label="Pendientes próximos">
+                  <h2>Para atender</h2>
+                  {dueTasks(stored.data).length ? (
+                    <ul className="today-tasks">
+                      {dueTasks(stored.data).map((task) => (
+                        <li key={task.id}>
+                          <span>{task.title}</span>
+                          <small>
+                            {task.due === localDate()
+                              ? "Hoy"
+                              : `Vencido · ${task.due}`}
+                          </small>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="status-note">
+                      Sin pendientes con fecha para hoy o anteriores.
+                    </p>
+                  )}
+                  <button
+                    className="text-button"
+                    onClick={() => setTab("Metas")}
+                  >
+                    Ver metas y pendientes
+                  </button>
+                </section>
+              )}
             </section>
           </>
         ) : tab === "Más" ? (
@@ -136,8 +158,8 @@ export function App() {
             </h1>
             <p className="intro">
               Tu espacio está creciendo. Puedes organizar tu rutina, registrar
-              hábitos y gestionar respaldos; los demás módulos siguen en
-              preparación.
+              hábitos, organizar metas y gestionar respaldos; los demás módulos
+              siguen en preparación.
             </p>
             {stored && (
               <Backups data={stored.data} busy={busy} commit={commit} />
@@ -155,7 +177,8 @@ export function App() {
                   <span className="module-state">
                     {module.id === "routines" ||
                     module.id === "calendar" ||
-                    module.id === "habits"
+                    module.id === "habits" ||
+                    module.id === "goals"
                       ? "Base lista"
                       : "Por crear"}
                   </span>
@@ -175,22 +198,7 @@ export function App() {
         ) : tab === "Hábitos" ? (
           stored && <Habits data={stored.data} busy={busy} commit={commit} />
         ) : (
-          <>
-            <p className="eyebrow">MAFER 2027</p>
-            <h1>
-              {tab}
-              <em>.</em>
-            </h1>
-            <section className="empty-state">
-              <span className="tag">EN PREPARACIÓN</span>
-              <h2>Un lugar para tus {tab.toLowerCase()}.</h2>
-              <p>{descriptions[tab]}</p>
-              <p>Este módulo todavía no permite registrar datos.</p>
-              <button onClick={() => setTab("Más")}>
-                Ver todos los módulos ↗
-              </button>
-            </section>
-          </>
+          stored && <Goals data={stored.data} busy={busy} commit={commit} />
         )}
       </main>
       <nav className="bottom-nav" aria-label="Navegación principal">

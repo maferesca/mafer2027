@@ -36,7 +36,7 @@ test("respaldo de ida y vuelta y rechazo de estructura desconocida", () => {
   assert.deepEqual(parseBackup(backupText(data)), data);
   assert.throws(() => parseBackup("{"));
   assert.throws(() =>
-    parseBackup(backupText(data).replace('"version": 2', '"version": 99')),
+    parseBackup(backupText(data).replace('"version": 3', '"version": 99')),
   );
   assert.throws(() => parseBackup(backupText(data).replace("09:00", "25:00")));
   assert.throws(() =>
@@ -144,5 +144,87 @@ test("cantidades y pausas sobreviven al respaldo y se rechazan valores inválido
   );
   assert.throws(() =>
     parseBackup(backupText(data).replace('"target": 20', '"target": 0')),
+  );
+});
+
+test("metas: completar, reabrir y eliminar conserva pendientes", async () => {
+  const { putPlan, removePlan, validateData } = await import("./data.ts");
+  const goal = {
+    id: "goal",
+    kind: "goal" as const,
+    title: "Meta de prueba",
+    notes: "",
+    goalId: null,
+    priority: "normal" as const,
+    due: null,
+    status: "todo" as const,
+  };
+  const task = {
+    ...goal,
+    id: "task",
+    kind: "task" as const,
+    goalId: "goal",
+    title: "Paso de prueba",
+    due: "2027-01-04",
+  };
+  let data = putPlan(putPlan(emptyData(), goal), task);
+  data = putPlan(data, { ...task, status: "done" });
+  assert.equal(data.plans.find((p) => p.id === "task")?.status, "done");
+  data = putPlan(data, { ...task, status: "todo" });
+  const removed = removePlan(data, "goal");
+  assert.equal(removed.plans.length, 1);
+  assert.equal(removed.plans[0].goalId, null);
+  assert.equal(data.plans.length, 2);
+  assert.throws(() =>
+    validateData({ ...data, plans: [{ ...task, goalId: "unknown" }] }),
+  );
+  assert.throws(() => putPlan(data, { ...task, due: "2027-02-30" }));
+  assert.throws(() => putPlan(data, { ...goal, goalId: "goal" }));
+});
+
+test("pendientes de hoy excluyen completados, futuros y metas", async () => {
+  const { putPlan, dueTasks } = await import("./data.ts");
+  const task = {
+    id: "t",
+    kind: "task" as const,
+    title: "Prueba",
+    notes: "",
+    goalId: null,
+    priority: "high" as const,
+    due: "2027-01-04",
+    status: "todo" as const,
+  };
+  let data = putPlan(emptyData(), task);
+  data = putPlan(data, { ...task, id: "late", due: "2027-01-03" });
+  data = putPlan(data, { ...task, id: "future", due: "2027-01-05" });
+  data = putPlan(data, { ...task, id: "done", status: "done" });
+  data = putPlan(data, { ...task, id: "goal", kind: "goal" });
+  assert.deepEqual(
+    dueTasks(data, "2027-01-04").map((p) => p.id),
+    ["late", "t"],
+  );
+  assert.deepEqual(parseBackup(backupText(data)), data);
+});
+
+test("respaldo v2 preserva hábitos al añadir metas vacías", () => {
+  const { plans, ...old } = emptyData();
+  const migrated = parseBackup(
+    JSON.stringify({
+      app: "mafer2027",
+      version: 2,
+      exportedAt: "2027-01-01T00:00:00Z",
+      data: old,
+    }),
+  );
+  assert.deepEqual(migrated, emptyData());
+  assert.throws(() =>
+    parseBackup(
+      JSON.stringify({
+        app: "mafer2027",
+        version: 3,
+        exportedAt: "2027-01-01T00:00:00Z",
+        data: old,
+      }),
+    ),
   );
 });

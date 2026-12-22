@@ -14,7 +14,7 @@ Las fechas de calendario usarán `YYYY-MM-DD`, evitando conversiones UTC que cam
 
 Los respaldos JSON tienen identificador de app, versión y fecha de exportación. Se validan estructura, fechas, horas, días e identificadores únicos; los formatos desconocidos se rechazan. La importación admite hasta 5 MB y pide confirmación. Reemplazo y copia recuperable se guardan en una sola transacción. La copia anterior se puede cargar desde Más; restaurarla también requiere confirmación.
 
-Las versiones semanales tienen fechas de inicio únicas y conservan las anteriores. La vigencia final se deduce del inicio de la siguiente versión. Los cambios diarios están separados y pueden contener cero bloques. El documento ahora también contiene hábitos y registros por hábito/fecha. Los registros permiten cantidad y pausa. El esquema físico de IndexedDB sigue en versión 1; la ampliación del documento se normaliza al leer. Los respaldos se exportan en formato 2; el formato 1 se convierte añadiendo listas vacías de hábitos y registros, sin alterar la agenda. Los formatos desconocidos siguen rechazándose.
+Las versiones semanales tienen fechas de inicio únicas y conservan las anteriores. La vigencia final se deduce del inicio de la siguiente versión. Los cambios diarios están separados y pueden contener cero bloques. El documento ahora también contiene hábitos y registros por hábito/fecha. Los registros permiten cantidad y pausa. El esquema físico de IndexedDB sigue en versión 1; la ampliación del documento se normaliza al leer. En la entrega de hábitos, los respaldos se exportaban en formato 2; el formato 1 se convierte añadiendo listas vacías de hábitos y registros, sin alterar la agenda. Los formatos desconocidos siguen rechazándose.
 
 No se permiten registros de hábitos futuros ni anteriores al inicio del hábito. Los objetivos de sesiones están limitados a siete por semana. Los nombres y objetivos son fijos por ahora: todavía falta versionar su edición y añadir archivo. El cumplimiento diario se calcula excluyendo pausas; las sesiones semanales cuentan fechas distintas y no calculan fallos por descanso.
 
@@ -31,3 +31,9 @@ El almacenamiento del navegador no sustituye un respaldo. La interfaz debe expli
 Cada módulo tendrá sus componentes, tipos, reglas y pruebas en `src/features/<modulo>/`. Los componentes compartidos irán en `src/components` y el almacenamiento en `src/lib`.
 
 Los cálculos estarán separados de las pantallas para poder probarlos sin depender de la interfaz.
+
+## Metas y pendientes
+
+El documento local añade `plans`: elementos de tipo meta o tarea, con prioridad, fecha opcional, notas y estado. Las tareas pueden referenciar una meta existente; no se permiten referencias inexistentes ni metas vinculadas a sí mismas. Al eliminar una meta, sus tareas se desvinculan en la misma escritura.
+
+El formato de respaldo actual es 3. Los documentos previos se normalizan añadiendo `plans: []`, sin modificar agenda ni hábitos. La base física de IndexedDB sigue en versión 1. La edición de estos elementos actualiza su estado actual; el historial de cambios de estado todavía no está implementado.

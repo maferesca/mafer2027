@@ -90,8 +90,8 @@ export function Backups({
             Este respaldo contiene {pending.versions.length} versiones y{" "}
             {pending.overrides.length} días personalizados,{" "}
             {pending.habits.length} hábitos y {pending.habitRecords.length}{" "}
-            registros de hábitos. Se guardará una copia local del estado actual
-            antes de reemplazarlo.
+            registros de hábitos y {pending.plans.length} metas/pendientes. Se
+            guardará una copia local del estado actual antes de reemplazarlo.
           </p>
           <div className="actions">
             <button

@@ -23,7 +23,18 @@ export interface HabitRecord {
   value: number;
   paused: boolean;
 }
+export interface PlanItem {
+  id: string;
+  kind: "goal" | "task";
+  title: string;
+  notes: string;
+  goalId: string | null;
+  priority: "high" | "normal" | "low";
+  due: string | null;
+  status: "todo" | "doing" | "done";
+}
 export interface Data {
+  plans: PlanItem[];
   habits: Habit[];
   habitRecords: HabitRecord[];
   versions: RoutineVersion[];
@@ -34,6 +45,7 @@ export interface Stored {
   data: Data;
 }
 export const emptyData = (): Data => ({
+  plans: [],
   versions: [],
   overrides: [],
   habits: [],
@@ -88,7 +100,8 @@ function blocks(v: unknown): v is Block[] {
 }
 export function validateData(v: unknown): Data {
   if (
-    !obj(v, ["versions", "overrides", "habits", "habitRecords"]) ||
+    !obj(v, ["versions", "overrides", "habits", "habitRecords", "plans"]) ||
+    !validPlans(v.plans) ||
     !validHabits(v.habits, v.habitRecords) ||
     !Array.isArray(v.versions) ||
     !Array.isArray(v.overrides) ||
@@ -152,7 +165,7 @@ export function backupText(data: Data) {
   return JSON.stringify(
     {
       app: "mafer2027",
-      version: 2,
+      version: 3,
       exportedAt: new Date().toISOString(),
       data: validateData(data),
     },
@@ -170,12 +183,12 @@ export function parseBackup(text: string): Data {
   if (
     !obj(v, ["app", "version", "exportedAt", "data"]) ||
     v.app !== "mafer2027" ||
-    (v.version !== 1 && v.version !== 2) ||
+    (v.version !== 1 && v.version !== 2 && v.version !== 3) ||
     typeof v.exportedAt !== "string" ||
     !Number.isFinite(Date.parse(v.exportedAt))
   )
     throw new Error("Este respaldo no es compatible con la app.");
-  return v.version === 1 ? migrateData(v.data) : validateData(v.data);
+  return v.version === 3 ? validateData(v.data) : migrateData(v.data);
 }
 
 function validHabits(habits: unknown, records: unknown): boolean {
@@ -234,7 +247,9 @@ function validHabits(habits: unknown, records: unknown): boolean {
 // Compatibility is explicit: unknown fields are never discarded.
 export function migrateData(value: unknown): Data {
   if (obj(value, ["versions", "overrides"]))
-    return validateData({ ...value, habits: [], habitRecords: [] });
+    return validateData({ ...value, habits: [], habitRecords: [], plans: [] });
+  if (obj(value, ["versions", "overrides", "habits", "habitRecords"]))
+    return validateData({ ...value, plans: [] });
   return validateData(value);
 }
 export function weekStart(date: string): string {
@@ -284,4 +299,64 @@ export function putHabitRecord(
       record,
     ],
   });
+}
+
+function validPlans(value: unknown): boolean {
+  if (
+    !Array.isArray(value) ||
+    value.length > 10000 ||
+    !unique(value.map((p) => p?.id))
+  )
+    return false;
+  return value.every(
+    (p) =>
+      obj(p, [
+        "id",
+        "kind",
+        "title",
+        "notes",
+        "goalId",
+        "priority",
+        "due",
+        "status",
+      ]) &&
+      id(p.id) &&
+      ["goal", "task"].includes(p.kind as string) &&
+      typeof p.title === "string" &&
+      p.title.trim().length > 0 &&
+      p.title.length <= 120 &&
+      typeof p.notes === "string" &&
+      p.notes.length <= 2000 &&
+      ["high", "normal", "low"].includes(p.priority as string) &&
+      ["todo", "doing", "done"].includes(p.status as string) &&
+      (p.due === null || validDate(p.due)) &&
+      (p.goalId === null ||
+        (p.kind === "task" &&
+          value.some((g) => g?.id === p.goalId && g?.kind === "goal"))),
+  );
+}
+export function putPlan(data: Data, item: PlanItem): Data {
+  return validateData({
+    ...data,
+    plans: [...data.plans.filter((p) => p.id !== item.id), item],
+  });
+}
+export function removePlan(data: Data, id: string): Data {
+  return validateData({
+    ...data,
+    plans: data.plans
+      .filter((p) => p.id !== id)
+      .map((p) => (p.goalId === id ? { ...p, goalId: null } : p)),
+  });
+}
+export function dueTasks(data: Data, date = localDate()): PlanItem[] {
+  return data.plans
+    .filter(
+      (p) =>
+        p.kind === "task" &&
+        p.status !== "done" &&
+        p.due !== null &&
+        p.due <= date,
+    )
+    .sort((a, b) => a.due!.localeCompare(b.due!));
 }

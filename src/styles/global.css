@@ -490,3 +490,77 @@ select:focus-visible {
 .habit-card input[type="number"] {
   width: 100%;
 }
+/* Metas y pendientes */
+.goals-panel button,
+.text-button {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--wine);
+  padding: 12px 16px;
+  min-height: 44px;
+  font-size: var(--text-small);
+}
+textarea {
+  font: inherit;
+  font-size: var(--text-body);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+  resize: vertical;
+}
+textarea:focus-visible {
+  outline: 2px solid var(--wine);
+  outline-offset: 2px;
+}
+.plan-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.plan-filters label {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.plan-list {
+  display: grid;
+  gap: 16px;
+}
+.plan-card {
+  min-width: 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 20px;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+.plan-card h2 {
+  margin: 12px 0;
+}
+.plan-status {
+  font-size: var(--text-small);
+  color: var(--wine);
+}
+.plan-notes {
+  font-size: var(--text-small);
+  white-space: pre-wrap;
+}
+.today-tasks {
+  list-style: none;
+  padding: 0;
+}
+.today-tasks li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.today-tasks small {
+  color: var(--muted);
+  font-size: var(--text-caption);
+}

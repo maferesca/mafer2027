@@ -16,6 +16,7 @@ Vamos a construir la primera versión por etapas, manteniendo todos los módulos
 - [ ] Añadir registros de cumplimiento e historial de actividad realizada.
 - [x] Hábitos diarios, cantidades, sesiones semanales, pausas y registro por fecha.
 - [ ] Edición versionada y archivo de hábitos, días configurables y objetivos cuantitativos semanales.
+- [x] Metas y pendientes: creación, edición, filtros, estados, vínculos y resumen en Inicio.
 - [ ] Construir los formularios y flujos de los demás módulos.
 - [ ] Conectar estadísticas con los registros guardados.
 - [ ] Añadir ajustes y activación de módulos.

@@ -6,7 +6,7 @@ Una app para tener la organización del día a día en un solo lugar. La estamos
 
 Ya tenemos la base con React, TypeScript y Vite, una pantalla de inicio, navegación inferior y el listado de módulos. El diseño usa fondos claros, rosa y rojo vino.
 
-La agenda ya permite crear versiones de una semana base y cambios para una fecha concreta. Los datos se guardan en IndexedDB y se pueden exportar e importar desde Más → Mis respaldos. Hábitos ya permite crear actividades diarias (marcar o registrar cantidades), objetivos de sesiones por semana, pausas y edición de registros anteriores. Los demás módulos siguen en preparación. La instalación como PWA y el modo sin conexión todavía están pendientes.
+La agenda ya permite crear versiones de una semana base y cambios para una fecha concreta. Los datos se guardan en IndexedDB y se pueden exportar e importar desde Más → Mis respaldos. Hábitos ya permite crear actividades diarias (marcar o registrar cantidades), objetivos de sesiones por semana, pausas y edición de registros anteriores. Metas permite crear y editar metas y pendientes, con notas, prioridades, fechas opcionales y estados. Los demás módulos siguen en preparación. La instalación como PWA y el modo sin conexión todavía están pendientes.
 
 ## Cómo correrla
 
@@ -34,7 +34,7 @@ npm run build      # Revisa los tipos y genera dist/
 npm run preview    # Sirve la compilación para revisarla localmente
 ```
 
-`preview` no publica la app. `npm test` ejecuta las pruebas de agenda, hábitos, migración y respaldos con Node.js 24.
+`preview` no publica la app. `npm test` ejecuta las pruebas de agenda, hábitos, metas, migración y respaldos con Node.js 24.
 
 ## Cómo está organizado
 
@@ -84,4 +84,12 @@ Desde Hábitos puedes crear un hábito con nombre, tipo, objetivo y fecha de ini
 
 Pausar un día conserva su valor y lo excluye del resumen diario. En sesiones semanales, un registro pausado no suma una sesión, pero la meta semanal se mantiene. Borrar registro elimina solo el valor de esa fecha, después de confirmar.
 
-Los objetivos y nombres todavía no se pueden editar ni archivar; la configuración por días y los objetivos cuantitativos semanales siguen pendientes. Los respaldos nuevos usan formato 2 e incluyen hábitos; los respaldos anteriores de agenda siguen siendo importables. Importarlos reemplaza todos los datos, incluidos hábitos, después de confirmar y conservar una copia recuperable.
+Los objetivos y nombres todavía no se pueden editar ni archivar; la configuración por días y los objetivos cuantitativos semanales siguen pendientes. Los respaldos de hábitos se incorporaron en el formato 2; los respaldos anteriores de agenda siguen siendo importables. Importarlos reemplaza todos los datos, incluidos hábitos, después de confirmar y conservar una copia recuperable.
+
+## Metas y pendientes
+
+En Metas puedes crear una meta o un pendiente independiente, vincular pendientes a metas y editar título, notas, prioridad, fecha y estado. Los filtros muestran activos, completados o todos, y permiten elegir una meta. Las listas se ordenan por prioridad y después por fecha.
+
+Completar una meta no completa sus pendientes. Eliminar una meta pide confirmación y conserva sus pendientes sin vínculo. Inicio muestra los pendientes sin completar con fecha de hoy o anterior. El avance de una meta cuenta sus pendientes completados, sin inventar un porcentaje si no tiene pendientes.
+
+Los respaldos nuevos usan formato 3 y también incluyen metas y pendientes. Los formatos 1 y 2 siguen siendo importables; al confirmar, reemplazan todo el contenido por lo que incluya ese respaldo. La copia recuperable conserva el estado previo.
