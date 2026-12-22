@@ -123,7 +123,7 @@ export function Workspace({
   return (
     <section className="workspace-panel">
       <p className="eyebrow">TU ESPACIO</p>
-      <h1>{moduleNames[module]}</h1>
+      <h1 className="shared-area-title">{moduleNames[module]}</h1>
       {["finances", "food", "home", "calendar", "languages"].includes(
         module,
       ) && (

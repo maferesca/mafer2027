@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { transition } from "../../lib/motion";
 import type { Data } from "../../lib/data";
 import { dueTasks, localDate, putPlan, weekStart } from "../../lib/data";
 import { moduleActive } from "../workspace/schema";
@@ -185,17 +185,20 @@ export function Today({
   );
 }
 export function LifeAreas({
+  selected,
+  setSelected,
   data,
   date,
   setDate,
   open,
 }: {
+  selected: string;
+  setSelected: (id: string) => void;
   data: Data;
   date: string;
   setDate: (d: string) => void;
   open: (id: string) => void;
 }) {
-  const [selected, setSelected] = useState<string>("learning");
   const area = areas.find((a) => a.id === selected)!;
   const metric = areaMetric(data, selected, date);
   return (
@@ -215,7 +218,7 @@ export function LifeAreas({
               aria-pressed={selected === a.id}
               aria-controls="area-detail"
               onClick={() => {
-                setSelected(a.id);
+                transition(() => setSelected(a.id), "area");
                 requestAnimationFrame(() =>
                   document.getElementById("area-detail")?.scrollIntoView({
                     behavior: window.matchMedia(
@@ -251,7 +254,7 @@ export function LifeAreas({
         aria-label={`Detalle de ${area.name}`}
       >
         <div className="section-heading">
-          <h2>{area.name}</h2>
+          <h2 className="shared-area-title">{area.name}</h2>
           <span className="area-icon" aria-hidden="true">
             {area.symbol}
           </span>

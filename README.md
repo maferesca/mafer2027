@@ -95,3 +95,7 @@ Para revisar una propuesta de horario ya cargada, la importación también ofrec
 Los bloques de rutina pueden incluir alternativas predefinidas del mismo ámbito. En Agenda, selecciona la actividad del bloque para cambiarla solo en la fecha consultada. La semana base y los registros de cumplimiento se conservan: planificar una actividad no la marca como realizada. Las alternativas se incluyen en los respaldos de formato 5; los archivos anteriores siguen siendo compatibles.
 
 Todos los bloques muestran Cambiar actividad, incluso cuando vienen de un archivo antiguo o de un día personalizado. Si aún no tienen alternativas, selecciona Elegir opciones de este bloque, elige un ámbito y confirma. Esto conserva el título actual y añade las alternativas solo a la fecha consultada.
+
+## Transiciones de interfaz
+
+La navegación usa crossfade y continuidad del título entre un ámbito y su módulo cuando el navegador admite View Transitions. La barra inferior responde al pasar el cursor o seleccionar una pestaña; el desenfoque se limita a transiciones y superficies de fondo. Con Reducir movimiento, los cambios son inmediatos. Los navegadores sin esta API mantienen la navegación normal. Cambiar rápidamente de pestaña cancela la animación anterior y conserva el destino más reciente.

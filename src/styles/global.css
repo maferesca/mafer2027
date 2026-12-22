@@ -1211,3 +1211,114 @@ textarea:focus-visible {
   color: var(--muted);
   line-height: 1.8;
 }
+/* Motion: crossfade, shared title, dock feedback, focused glass. */
+.bottom-nav {
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.bottom-nav button {
+  transform-origin: center 75%;
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease;
+}
+.bottom-nav button > span {
+  transition: transform 180ms ease;
+}
+.bottom-nav button[aria-current="page"] > span {
+  transform: scale(1.12);
+}
+.bottom-nav button:active {
+  transform: scale(0.96);
+}
+.area-tile {
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+#area-detail {
+  scroll-margin-bottom: 110px;
+}
+.save-notice:not(.error) {
+  background: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .bottom-nav button:hover,
+  .bottom-nav button:focus-visible {
+    transform: translateY(-3px);
+  }
+  .bottom-nav button:hover > span,
+  .bottom-nav button:focus-visible > span {
+    transform: scale(1.22);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (view-transition-name: page-content) {
+    :root {
+      view-transition-name: none;
+    }
+    #main {
+      view-transition-name: page-content;
+    }
+    .shared-area-title {
+      view-transition-name: area-title;
+    }
+    ::view-transition {
+      pointer-events: none;
+    }
+    ::view-transition-group(*) {
+      animation-duration: 220ms;
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    ::view-transition-old(page-content) {
+      animation: page-fade-out 180ms ease both;
+    }
+    ::view-transition-new(page-content) {
+      animation: page-fade-in 220ms ease both;
+    }
+    ::view-transition-old(area-title),
+    ::view-transition-new(area-title) {
+      height: 100%;
+      width: 100%;
+      object-fit: contain;
+      object-position: left center;
+    }
+  }
+}
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav button,
+  .bottom-nav button > span,
+  .area-tile {
+    transition: none;
+    transform: none;
+  }
+  .bottom-nav button[aria-current="page"] > span {
+    transform: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

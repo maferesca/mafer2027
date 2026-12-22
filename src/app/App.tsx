@@ -1,3 +1,4 @@
+import { transition } from "../lib/motion";
 import { useEffect, useRef, useState } from "react";
 import { Offline } from "../components/Offline";
 import { load, save } from "../lib/storage";
@@ -14,6 +15,7 @@ const tabs = ["Hoy", "Agenda", "Hábitos", "Metas", "Ámbitos"] as const;
 type Tab = (typeof tabs)[number];
 const symbols = ["◉", "▦", "♡", "⚑", "◌"];
 export function App() {
+  const [selectedArea, setSelectedArea] = useState("learning");
   const [tab, setTab] = useState<Tab>("Hoy");
   const [section, setSection] = useState<string | null>(null);
   const [stored, setStored] = useState<Stored | null>(null);
@@ -57,17 +59,21 @@ export function App() {
     }
   }
   function navigate(next: Tab) {
-    setTab(next);
-    setSection(null);
-    window.scrollTo({ top: 0 });
+    transition(() => {
+      setTab(next);
+      setSection(null);
+      window.scrollTo({ top: 0 });
+    });
   }
   function open(id: string) {
     if (id === "habits") navigate("Hábitos");
     else if (id === "goals") navigate("Metas");
     else if (id === "agenda") navigate("Agenda");
     else {
-      setSection(id);
-      window.scrollTo({ top: 0 });
+      transition(() => {
+        setSection(id);
+        window.scrollTo({ top: 0 });
+      }, "area");
     }
   }
   return (
@@ -133,7 +139,7 @@ export function App() {
           <>
             <button
               className="quiet-button back-button"
-              onClick={() => setSection(null)}
+              onClick={() => transition(() => setSection(null), "area")}
             >
               ← Volver
             </button>
@@ -183,19 +189,21 @@ export function App() {
             date={date}
             setDate={setDate}
             open={open}
+            selected={selectedArea}
+            setSelected={setSelectedArea}
           />
         ) : tab === "Agenda" ? (
           <>
             <div className="segmented" aria-label="Vista de agenda">
               <button
                 aria-pressed={agendaView === "routine"}
-                onClick={() => setAgendaView("routine")}
+                onClick={() => transition(() => setAgendaView("routine"))}
               >
                 Rutina
               </button>
               <button
                 aria-pressed={agendaView === "events"}
-                onClick={() => setAgendaView("events")}
+                onClick={() => transition(() => setAgendaView("events"))}
               >
                 Eventos
               </button>
