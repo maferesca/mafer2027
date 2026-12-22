@@ -1,4 +1,3 @@
-import { transition } from "../../lib/motion";
 import type { Data } from "../../lib/data";
 import { dueTasks, localDate, putPlan, weekStart } from "../../lib/data";
 import { moduleActive } from "../workspace/schema";
@@ -218,7 +217,7 @@ export function LifeAreas({
               aria-pressed={selected === a.id}
               aria-controls="area-detail"
               onClick={() => {
-                transition(() => setSelected(a.id), "area");
+                setSelected(a.id);
                 requestAnimationFrame(() =>
                   document.getElementById("area-detail")?.scrollIntoView({
                     behavior: window.matchMedia(
