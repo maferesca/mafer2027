@@ -611,3 +611,20 @@ test("alternativas vacías o campos desconocidos se rechazan", () => {
     ),
   );
 });
+
+test("bloques antiguos y días personalizados reciben opciones sin perder actividad", async () => {
+  const { attachChoices } =
+    await import("../features/routines/alternatives.ts");
+  const data = addVersion(emptyData(), "2027-01-04", [block], "2027-01-01");
+  const custom = {
+    ...data,
+    overrides: [
+      { date: "2027-01-04", blocks: [{ ...block, title: "Mi cambio" }] },
+    ],
+  };
+  const next = attachChoices(custom, "2027-01-04", "one", ["Opción nueva"]);
+  assert.equal(dayBlocks(next, "2027-01-04")[0].title, "Mi cambio");
+  assert.deepEqual(dayBlocks(next, "2027-01-04")[0].choices, ["Opción nueva"]);
+  assert.equal(dayBlocks(next, "2027-01-11")[0].choices, undefined);
+  assert.deepEqual(next.versions, data.versions);
+});

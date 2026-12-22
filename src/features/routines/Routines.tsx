@@ -1,3 +1,4 @@
+import { activityOptions, attachChoices } from "./alternatives";
 import { hourlyRows } from "./hours";
 import { useState } from "react";
 import {
@@ -139,6 +140,8 @@ export function Routines({ data, busy, commit }: Props) {
   const [quick, setQuick] = useState<{ time: string; title: string } | null>(
     null,
   );
+  const [configure, setConfigure] = useState<string | null>(null);
+  const [category, setCategory] = useState("Idiomas");
   const selected = templateAt(data, date);
   const override = data.overrides.some((o) => o.date === date);
   async function submit(e: React.FormEvent) {
@@ -167,7 +170,11 @@ export function Routines({ data, busy, commit }: Props) {
       <h1>
         Mi <em>agenda.</em>
       </h1>
-      <fieldset disabled={busy || draft !== null || quick !== null}>
+      <fieldset
+        disabled={
+          busy || draft !== null || quick !== null || configure !== null
+        }
+      >
         <legend>Consultar agenda</legend>
         <label>
           Fecha
@@ -204,12 +211,28 @@ export function Routines({ data, busy, commit }: Props) {
               {row.blocks.map((b) => (
                 <div className="hour-activity" key={b.id}>
                   {b.time !== row.time && <small>{b.time}</small>}
-                  {b.choices?.length ? (
+                  <label className="block-choice">
+                    <span>Cambiar actividad</span>
                     <select
                       aria-label={`Actividad de las ${b.time}`}
-                      disabled={busy || draft !== null || quick !== null}
+                      disabled={
+                        busy ||
+                        draft !== null ||
+                        quick !== null ||
+                        configure !== null
+                      }
                       value={b.title}
                       onChange={async (e) => {
+                        if (e.target.value === "__options__") {
+                          setConfigure(b.id);
+                          setCategory("Idiomas");
+                          requestAnimationFrame(() =>
+                            document
+                              .getElementById("block-options")
+                              ?.scrollIntoView({ block: "center" }),
+                          );
+                          return;
+                        }
                         try {
                           await commit(
                             chooseBlock(data, date, b.id, e.target.value),
@@ -223,20 +246,27 @@ export function Routines({ data, busy, commit }: Props) {
                         }
                       }}
                     >
-                      {[...new Set([b.title, ...b.choices])].map((title) => (
-                        <option key={title} value={title}>
-                          {title}
-                        </option>
-                      ))}
+                      {[...new Set([b.title, ...(b.choices ?? [])])].map(
+                        (title) => (
+                          <option key={title} value={title}>
+                            {title}
+                          </option>
+                        ),
+                      )}
+                      <option value="__options__">
+                        {b.choices?.length
+                          ? "Configurar alternativas…"
+                          : "Elegir opciones de este bloque…"}
+                      </option>
                     </select>
-                  ) : (
-                    <span>{b.title}</span>
-                  )}
+                  </label>
                 </div>
               ))}
               <button
                 className={row.blocks.length ? "hour-add" : "hour-free"}
-                disabled={busy || draft !== null || quick !== null}
+                disabled={
+                  busy || draft !== null || quick !== null || configure !== null
+                }
                 aria-label={`Añadir actividad a las ${row.time}`}
                 onClick={() => {
                   setQuick({ time: row.time, title: "" });
@@ -254,6 +284,64 @@ export function Routines({ data, busy, commit }: Props) {
           </li>
         ))}
       </ol>
+      {configure && (
+        <form
+          id="block-options"
+          className="guided-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              if (
+                await commit(
+                  attachChoices(
+                    data,
+                    date,
+                    configure,
+                    activityOptions[category],
+                  ),
+                )
+              )
+                setConfigure(null);
+            } catch (error) {
+              setError(
+                error instanceof Error
+                  ? error.message
+                  : "No se pudieron añadir las opciones.",
+              );
+            }
+          }}
+        >
+          <fieldset disabled={busy}>
+            <legend>Opciones para este bloque</legend>
+            <label>
+              Ámbito
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                {Object.keys(activityOptions).map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+            </label>
+            <ul className="option-preview">
+              {activityOptions[category].map((title) => (
+                <li key={title}>{title}</li>
+              ))}
+            </ul>
+            <p className="status-note">
+              Se conserva la actividad actual. Las alternativas se añaden solo a
+              esta fecha.
+            </p>
+            <div className="actions">
+              <button type="submit">Usar estas opciones</button>
+              <button type="button" onClick={() => setConfigure(null)}>
+                Cancelar
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      )}
       {quick && (
         <form
           id="quick-hour"
