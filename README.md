@@ -67,3 +67,13 @@ Para empezar: entra a Agenda → Nueva versión semanal, añade bloques y elige 
 Para instalarla en iPhone faltan el manifiesto, los iconos, el modo sin conexión y la publicación en HTTPS. Después validaremos el flujo de Safari → Compartir → Agregar a inicio.
 
 Más detalles en [funciones](docs/product.md), [arquitectura](docs/architecture.md) y [plan de desarrollo](docs/roadmap.md).
+
+## Publicación en GitHub Pages
+
+El workflow `.github/workflows/pages.yml` prueba y compila la app en cada push a `main`, y publica solo `dist/`. Usa `npm run build:pages` para generar los recursos bajo `/mafer2027/`; el servidor de desarrollo sigue funcionando en la raíz.
+
+En GitHub → Settings → Pages, la fuente debe ser **GitHub Actions**. El resultado de cada publicación aparece en la pestaña Actions, en «Publicar Mafer 2027». Si falla una prueba o la compilación, no se publica esa versión.
+
+La interfaz publicada es pública. Los datos introducidos se quedan en el navegador y no se incluyen en la publicación. Los datos del enlace de vista previa no se trasladan automáticamente al dominio de Pages: hay que exportarlos e importarlos. Otros sitios bajo el mismo origen de GitHub Pages comparten el ámbito de almacenamiento del navegador; evita alojar código no confiable en ese origen.
+
+La publicación web todavía no añade instalación PWA ni modo sin conexión.

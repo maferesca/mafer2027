@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
-    "test": "node --experimental-strip-types --test src/lib/data.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/data.test.ts",
+    "build:pages": "npm run build -- --base=/mafer2027/"
   },
   "dependencies": {
     "react": "19.3.1",
