@@ -498,3 +498,35 @@ test("panel visual usa datos reales y excluye pausas del día", async () => {
     null,
   );
 });
+
+test("captura rápida genera conceptos sin alterar títulos existentes", async () => {
+  const { completeEntry } = await import("../features/workspace/capture.ts");
+  const expense = {
+    id: "x",
+    kind: "movement",
+    values: {
+      title: "",
+      date: "2027-01-04",
+      account: "Personal",
+      type: "Gasto",
+      amount: "100",
+      category: "Transporte",
+      notes: "",
+    },
+  };
+  assert.equal(completeEntry(expense, []).values.title, "Transporte");
+  assert.equal(expense.values.title, "");
+  assert.equal(
+    completeEntry(
+      { ...expense, values: { ...expense.values, title: "Taxi" } },
+      [],
+    ).values.title,
+    "Taxi",
+  );
+  const saving = completeEntry(
+    { ...expense, values: { ...expense.values, type: "Ahorro transferido" } },
+    [],
+  );
+  assert.equal(saving.values.title, "Ahorro transferido");
+  assert.equal(saving.values.category, "Otros");
+});

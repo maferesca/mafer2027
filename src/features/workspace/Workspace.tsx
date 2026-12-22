@@ -1,3 +1,4 @@
+import { EntryEditor } from "./EntryEditor";
 import { useState } from "react";
 import { localDate, validateData, weekStart } from "../../lib/data";
 import type { Data } from "../../lib/data";
@@ -38,7 +39,7 @@ export function Workspace({
     calendar: "Eventos",
   };
   const summary = financeSummary(data.entries, weekStart(date));
-  function create(kind: string) {
+  function create(kind: string, preset: Record<string, string> = {}) {
     const values: Record<string, string> = {};
     for (const f of specs[kind].fields)
       values[f.key] =
@@ -49,7 +50,29 @@ export function Workspace({
             : f.key === "week"
               ? weekStart(date)
               : "";
-    setDraft({ id: crypto.randomUUID(), kind, values });
+    if (kind === "movement") {
+      values.type = "Gasto";
+      values.category = "Otros";
+    }
+    if (kind === "language") {
+      values.minutes = "30";
+      values.title =
+        data.entries.filter((e) => e.kind === "language").at(-1)?.values
+          .title ?? "";
+    }
+    const project = data.entries.filter((e) => e.kind === "project");
+    if (kind === "projectTask" && project.length === 1)
+      values.project = project[0].id;
+    setDraft({
+      id: crypto.randomUUID(),
+      kind,
+      values: { ...values, ...preset },
+    });
+    requestAnimationFrame(() =>
+      document
+        .querySelector(".guided-form")
+        ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
     setError("");
   }
   async function persist(next: Data) {
@@ -328,103 +351,56 @@ export function Workspace({
             })}
         </section>
       )}
-      <div className="actions">
-        {kinds.map((k) => (
-          <button disabled={busy} key={k} onClick={() => create(k)}>
-            Añadir {specs[k].name.toLowerCase()}
+      <div className="capture-shortcuts">
+        {module === "finances" ? (
+          <>
+            <button
+              disabled={busy}
+              onClick={() => create("movement", { type: "Gasto" })}
+            >
+              <span aria-hidden="true">−</span>Registrar gasto
+            </button>
+            <button
+              disabled={busy}
+              onClick={() => create("movement", { type: "Ahorro transferido" })}
+            >
+              <span aria-hidden="true">+</span>Apartar ahorro
+            </button>
+            <button disabled={busy} onClick={() => create("budget")}>
+              Presupuesto semanal
+            </button>
+          </>
+        ) : module === "languages" ? (
+          <button disabled={busy} onClick={() => create("language")}>
+            + Registrar sesión
           </button>
-        ))}
+        ) : (
+          kinds
+            .filter((k) => k !== "choreDone")
+            .map((k) => (
+              <button disabled={busy} key={k} onClick={() => create(k)}>
+                + {specs[k].name}
+              </button>
+            ))
+        )}
       </div>
       {draft && (
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setError("");
-            if (
-              await persist({
-                ...data,
-                entries: [
-                  ...data.entries.filter((x) => x.id !== draft.id),
-                  draft,
-                ],
-              })
-            )
-              setDraft(null);
-          }}
-        >
-          <fieldset disabled={busy}>
-            <legend>{specs[draft.kind].name}</legend>
-            {specs[draft.kind].fields.map((f) => (
-              <label key={f.key}>
-                {f.label}
-                {f.required ? " *" : ""}
-                {f.type === "textarea" ? (
-                  <textarea
-                    required={f.required}
-                    maxLength={4000}
-                    value={draft.values[f.key]}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        values: { ...draft.values, [f.key]: e.target.value },
-                      })
-                    }
-                  />
-                ) : f.type === "select" || f.ref ? (
-                  <select
-                    required={f.required}
-                    value={draft.values[f.key]}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        values: { ...draft.values, [f.key]: e.target.value },
-                      })
-                    }
-                  >
-                    {f.ref && <option value="">Sin seleccionar</option>}
-                    {f.ref
-                      ? data.entries
-                          .filter((x) => x.kind === f.ref)
-                          .map((x) => (
-                            <option key={x.id} value={x.id}>
-                              {x.values.title}
-                            </option>
-                          ))
-                      : f.options?.map((o) => <option key={o}>{o}</option>)}
-                  </select>
-                ) : (
-                  <input
-                    required={f.required}
-                    type={f.type ?? "text"}
-                    min={f.min}
-                    max={f.max}
-                    step={f.type === "number" ? "any" : undefined}
-                    maxLength={4000}
-                    value={draft.values[f.key]}
-                    onChange={(e) =>
-                      setDraft({
-                        ...draft,
-                        values: { ...draft.values, [f.key]: e.target.value },
-                      })
-                    }
-                  />
-                )}
-              </label>
-            ))}
-            {draft.kind === "budget" && (
-              <p className="status-note">
-                Debe empezar en lunes; solo un presupuesto por semana. El ahorro
-                ideal debe ser mayor o igual al mínimo.
-              </p>
-            )}
-            <div className="actions">
-              <button type="submit">Guardar registro</button>
-              <button type="button" onClick={() => setDraft(null)}>
-                Cancelar
-              </button>
-            </div>
-          </fieldset>
-        </form>
+        <EntryEditor
+          key={draft.id}
+          initial={draft}
+          entries={data.entries}
+          busy={busy}
+          onCancel={() => setDraft(null)}
+          onSave={(entry) =>
+            persist({
+              ...data,
+              entries: [
+                ...data.entries.filter((x) => x.id !== entry.id),
+                entry,
+              ],
+            })
+          }
+        />
       )}
       {error && <p role="alert">{error}</p>}
       <label>
@@ -479,6 +455,84 @@ export function Workspace({
                   ))}
               </details>
               <div className="actions">
+                {["movement", "language", "health", "event"].includes(
+                  e.kind,
+                ) && (
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      setDraft({
+                        ...structuredClone(e),
+                        id: crypto.randomUUID(),
+                        values: { ...e.values, date },
+                      });
+                      setError("");
+                      requestAnimationFrame(() =>
+                        document
+                          .querySelector(".guided-form")
+                          ?.scrollIntoView({ block: "start" }),
+                      );
+                    }}
+                  >
+                    Repetir
+                  </button>
+                )}
+                {e.kind === "shopping" && (
+                  <button
+                    disabled={busy}
+                    aria-pressed={e.values.status === "Comprado"}
+                    onClick={() =>
+                      void persist({
+                        ...data,
+                        entries: data.entries.map((x) =>
+                          x.id === e.id
+                            ? {
+                                ...x,
+                                values: {
+                                  ...x.values,
+                                  status:
+                                    x.values.status === "Comprado"
+                                      ? "Por comprar"
+                                      : "Comprado",
+                                },
+                              }
+                            : x,
+                        ),
+                      })
+                    }
+                  >
+                    {e.values.status === "Comprado"
+                      ? "✓ Comprado"
+                      : "Marcar comprado"}
+                  </button>
+                )}
+                {e.kind === "projectTask" && (
+                  <button
+                    disabled={busy}
+                    aria-pressed={e.values.status === "Hecho"}
+                    onClick={() =>
+                      void persist({
+                        ...data,
+                        entries: data.entries.map((x) =>
+                          x.id === e.id
+                            ? {
+                                ...x,
+                                values: {
+                                  ...x.values,
+                                  status:
+                                    x.values.status === "Hecho"
+                                      ? "Pendiente"
+                                      : "Hecho",
+                                },
+                              }
+                            : x,
+                        ),
+                      })
+                    }
+                  >
+                    {e.values.status === "Hecho" ? "✓ Hecho" : "Completar"}
+                  </button>
+                )}
                 <button
                   disabled={busy}
                   onClick={() => {

@@ -1,0 +1,314 @@
+import { useState } from "react";
+import { localDate, weekStart } from "../../lib/data";
+import type { Entry, Field } from "./schema";
+import { specs } from "./schema";
+import { completeEntry, moduleLabels } from "./capture";
+export function EntryEditor({
+  initial,
+  entries,
+  busy,
+  onSave,
+  onCancel,
+}: {
+  initial: Entry;
+  entries: Entry[];
+  busy: boolean;
+  onSave: (entry: Entry) => Promise<boolean>;
+  onCancel: () => void;
+}) {
+  const [draft, setDraft] = useState<Entry>(initial);
+  const [error, setError] = useState("");
+  const spec = specs[draft.kind];
+  const autoTitle = [
+    "movement",
+    "budget",
+    "moduleSetting",
+    "choreDone",
+  ].includes(draft.kind);
+  function change(key: string, value: string) {
+    const values = { ...draft.values, [key]: value };
+    if (key === "recipe" && value) {
+      const recipe = entries.find((e) => e.id === value);
+      if (recipe) values.title = recipe.values.title;
+    }
+    setDraft({ ...draft, values });
+    setError("");
+  }
+  function isPrimary(f: Field) {
+    if (f.key === "title" && autoTitle) return false;
+    return (
+      f.required || ["date", "time", "recipe", "day", "meal"].includes(f.key)
+    );
+  }
+  const fields = spec.fields.filter(
+    (f) =>
+      !(
+        f.key === "category" &&
+        draft.kind === "movement" &&
+        draft.values.type !== "Gasto"
+      ),
+  );
+  const primary = fields.filter(isPrimary),
+    secondary = fields.filter((f) => !isPrimary(f));
+  function render(f: Field) {
+    const value = draft.values[f.key];
+    const required = f.required && !(f.key === "title" && autoTitle);
+    const id = `entry-${f.key}`;
+    if (f.type === "select" && f.options && f.options.length <= 8)
+      return (
+        <fieldset className="choice-field" key={f.key}>
+          <legend>{f.label}</legend>
+          <div className="option-cards">
+            {f.options.map((o) => (
+              <label key={o}>
+                <input
+                  type="radio"
+                  name={id}
+                  checked={value === o}
+                  required={required}
+                  onChange={() => change(f.key, o)}
+                  value={o}
+                />
+                <span>{f.key === "module" ? (moduleLabels[o] ?? o) : o}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      );
+    const numeric = f.type === "number";
+    const dateField = f.type === "date";
+    const titleLabel =
+      f.key === "title" && autoTitle ? "Nombre (opcional)" : f.label;
+    return (
+      <div className="capture-field" key={f.key}>
+        <label htmlFor={id}>{titleLabel}</label>
+        {f.type === "textarea" ? (
+          <textarea
+            id={id}
+            required={required}
+            maxLength={4000}
+            value={value}
+            onChange={(e) => change(f.key, e.target.value)}
+          />
+        ) : f.ref || f.type === "select" ? (
+          <select
+            id={id}
+            required={required}
+            value={value}
+            onChange={(e) => change(f.key, e.target.value)}
+          >
+            <option value="">Seleccionar</option>
+            {f.ref
+              ? entries
+                  .filter((e) => e.kind === f.ref)
+                  .map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.values.title}
+                    </option>
+                  ))
+              : f.options?.map((o) => (
+                  <option key={o} value={o}>
+                    {moduleLabels[o] ?? o}
+                  </option>
+                ))}
+          </select>
+        ) : (
+          <div className={numeric ? "stepper" : "capture-input"}>
+            {numeric && (
+              <button
+                type="button"
+                aria-label={`Disminuir ${f.label}`}
+                onClick={() =>
+                  change(
+                    f.key,
+                    String(
+                      Math.max(
+                        f.min ?? 0,
+                        (Number(value) || 0) - (f.key === "minutes" ? 5 : 1),
+                      ),
+                    ),
+                  )
+                }
+              >
+                −
+              </button>
+            )}
+            <input
+              autoFocus={
+                f.key === "amount" || (f.key === "title" && !autoTitle)
+              }
+              id={id}
+              type={f.key === "time" ? "time" : (f.type ?? "text")}
+              inputMode={numeric ? "decimal" : undefined}
+              min={f.min}
+              max={f.max}
+              step={numeric ? "any" : undefined}
+              required={required}
+              maxLength={4000}
+              placeholder={
+                f.key === "title" && autoTitle
+                  ? completeEntry(
+                      { ...draft, values: { ...draft.values, title: "" } },
+                      entries,
+                    ).values.title
+                  : undefined
+              }
+              value={value}
+              onChange={(e) => change(f.key, e.target.value)}
+            />
+            {numeric && (
+              <button
+                type="button"
+                aria-label={`Aumentar ${f.label}`}
+                onClick={() =>
+                  change(
+                    f.key,
+                    String(
+                      Math.min(
+                        f.max ?? 1000000,
+                        (Number(value) || 0) + (f.key === "minutes" ? 5 : 1),
+                      ),
+                    ),
+                  )
+                }
+              >
+                +
+              </button>
+            )}
+          </div>
+        )}
+        {dateField && (
+          <div className="quick-picks">
+            {(f.key === "week"
+              ? [
+                  ["Semana pasada", -7],
+                  ["Esta semana", 0],
+                  ["Próxima", 7],
+                ]
+              : [
+                  ["Ayer", -1],
+                  ["Hoy", 0],
+                  ...(draft.kind === "event" ? [["Mañana", 1]] : []),
+                ]
+            ).map(([label, offset]) => (
+              <button
+                type="button"
+                key={label}
+                onClick={() => {
+                  const d = new Date();
+                  d.setDate(d.getDate() + Number(offset));
+                  change(
+                    f.key,
+                    f.key === "week" ? weekStart(localDate(d)) : localDate(d),
+                  );
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {f.key === "minutes" && (
+          <div className="quick-picks">
+            {[15, 30, 45, 60].map((n) => (
+              <button
+                type="button"
+                aria-pressed={value === String(n)}
+                key={n}
+                onClick={() => change(f.key, String(n))}
+              >
+                {n} min
+              </button>
+            ))}
+          </div>
+        )}
+        {f.key === "amount" && (
+          <div className="quick-picks">
+            {[50, 100, 200, 500].map((n) => (
+              <button
+                type="button"
+                aria-pressed={value === String(n)}
+                key={n}
+                onClick={() => change(f.key, String(n))}
+              >
+                ${n}
+              </button>
+            ))}
+          </div>
+        )}
+        {draft.kind === "language" && f.key === "title" && (
+          <div className="quick-picks">
+            {[
+              ...new Set([
+                ...entries
+                  .filter((e) => e.kind === "language")
+                  .map((e) => e.values.title),
+                "Inglés",
+                "Alemán",
+              ]),
+            ]
+              .slice(0, 6)
+              .map((name) => (
+                <button
+                  type="button"
+                  key={name}
+                  aria-pressed={value === name}
+                  onClick={() => change("title", name)}
+                >
+                  {name}
+                </button>
+              ))}
+          </div>
+        )}
+        {f.ref && !entries.some((e) => e.kind === f.ref) && (
+          <p className="muted">
+            Primero añade {specs[f.ref].name.toLowerCase()}.
+          </p>
+        )}
+      </div>
+    );
+  }
+  return (
+    <form
+      className="guided-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setError("");
+        const entry = completeEntry(draft, entries);
+        if (
+          entry.kind === "budget" &&
+          new Date(`${entry.values.week}T12:00:00`).getDay() !== 1
+        ) {
+          setError("Elige un lunes para iniciar la semana.");
+          return;
+        }
+        if (
+          entry.kind === "budget" &&
+          Number(entry.values.ideal) < Number(entry.values.minimum)
+        ) {
+          setError("El ahorro ideal no puede ser menor al mínimo.");
+          return;
+        }
+        if (await onSave(entry)) onCancel();
+      }}
+    >
+      <fieldset disabled={busy}>
+        <legend>{spec.name}</legend>
+        {primary.map(render)}
+        {secondary.length > 0 && (
+          <details className="optional-fields">
+            <summary>Más detalles (opcional)</summary>
+            {secondary.map(render)}
+          </details>
+        )}
+        <div className="capture-actions">
+          <button type="submit">{busy ? "Guardando…" : "Guardar"}</button>
+          <button type="button" onClick={onCancel}>
+            Cancelar
+          </button>
+        </div>
+      </fieldset>
+      {error && <p role="alert">{error}</p>}
+    </form>
+  );
+}

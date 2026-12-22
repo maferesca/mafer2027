@@ -77,3 +77,9 @@ Cuando haya una nueva versión aparecerá un aviso. Guarda los formularios antes
 El workflow `.github/workflows/pages.yml` ejecuta pruebas y compila en cada push a `main`. Publica solo `dist/` en GitHub Pages. La fuente en Settings → Pages debe ser GitHub Actions. Si falla la compilación o una prueba, no se publica esa versión.
 
 La interfaz es pública; los registros permanecen en el navegador. La IA queda para una versión posterior.
+
+## Captura rápida
+
+Los ámbitos usan formularios guiados: opciones seleccionables, fechas y horas nativas, montos y minutos frecuentes y controles para aumentar o disminuir cantidades. Los campos opcionales están en Más detalles; conservan sus valores aunque el desplegable esté cerrado.
+
+Finanzas ofrece accesos para gasto, ahorro y presupuesto. El concepto puede generarse desde la categoría si se deja vacío. Idiomas recuerda el último idioma y permite elegir la duración. Los movimientos, sesiones, eventos y registros de salud se pueden repetir en un nuevo borrador con la fecha consultada; siempre hay que confirmar Guardar. Compras y actividades de proyectos pueden marcarse directamente desde la lista.
