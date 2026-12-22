@@ -6,7 +6,7 @@ Una app para tener la organización del día a día en un solo lugar. La estamos
 
 Ya tenemos la base con React, TypeScript y Vite, una pantalla de inicio, navegación inferior y el listado de módulos. El diseño usa fondos claros, rosa y rojo vino.
 
-Por ahora las pantallas son el punto de partida: todavía no guardan datos. La instalación como PWA, el modo sin conexión y los respaldos se irán sumando durante el desarrollo.
+La agenda ya permite crear versiones de una semana base y cambios para una fecha concreta. Los datos se guardan en IndexedDB y se pueden exportar e importar desde Más → Mis respaldos. Los demás módulos siguen en preparación. La instalación como PWA y el modo sin conexión todavía están pendientes.
 
 ## Cómo correrla
 
@@ -28,12 +28,13 @@ export npm_config_cache=/workspace/.cache/npm
 Otros comandos útiles:
 
 ```sh
+npm test           # Prueba versiones, excepciones y validación de respaldos
 npm run typecheck  # Revisa los tipos
 npm run build      # Revisa los tipos y genera dist/
 npm run preview    # Sirve la compilación para revisarla localmente
 ```
 
-`preview` no publica la app. Todavía no hay una suite de pruebas automatizadas en el repo; la añadiremos junto con las funciones de datos.
+`preview` no publica la app. `npm test` ejecuta las pruebas de las reglas de datos con Node.js 24.
 
 ## Cómo está organizado
 
@@ -57,7 +58,11 @@ Cada módulo irá creciendo dentro de `src/features/` conforme lo implementemos.
 
 La primera versión completa incluirá agenda, rutinas, hábitos, metas, proyectos, finanzas, universidad, idiomas, oportunidades, alimentación y organización del hogar. La IA llegará después.
 
-La idea es guardar los datos en el dispositivo, sin inicio de sesión, y permitir exportar e importar respaldos. No habrá sincronización automática. Antes de usar datos reales necesitamos terminar y probar ese flujo: borrar los datos del navegador puede eliminar los registros locales.
+Los datos de la agenda se guardan en el dispositivo, sin inicio de sesión ni sincronización automática. Los respaldos JSON se validan antes de confirmar el reemplazo; se conserva una copia local recuperable del estado anterior. Esa copia comparte el almacenamiento de la app: borrar los datos del navegador elimina también esa copia. Exporta respaldos fuera de la app.
+
+La base está probada en Chromium; falta validar retención, descargas e importación en Safari real. No la uses como única copia de información importante.
+
+Para empezar: entra a Agenda → Nueva versión semanal, añade bloques y elige los días. Las nuevas versiones empiezan hoy o después y no reemplazan versiones de la misma fecha. Para ajustes inmediatos usa Editar solo este día. Una excepción vacía deja ese día libre; Volver a la semana base elimina la excepción.
 
 Para instalarla en iPhone faltan el manifiesto, los iconos, el modo sin conexión y la publicación en HTTPS. Después validaremos el flujo de Safari → Compartir → Agregar a inicio.
 

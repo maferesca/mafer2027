@@ -10,9 +10,10 @@ Vamos a construir la primera versión por etapas, manteniendo todos los módulos
 
 ## Lo que sigue
 
-- [ ] Definir el modelo de datos y sus versiones.
-- [ ] Añadir almacenamiento local y respaldos.
-- [ ] Implementar plantillas semanales, cambios por fecha e historial.
+- [x] Definir el modelo inicial de agenda y sus versiones.
+- [x] Añadir almacenamiento local y respaldos de la agenda.
+- [x] Implementar plantillas semanales versionadas y cambios por fecha.
+- [ ] Añadir registros de cumplimiento e historial de actividad realizada.
 - [ ] Construir los formularios y flujos de cada módulo.
 - [ ] Conectar estadísticas con los registros guardados.
 - [ ] Añadir ajustes y activación de módulos.
@@ -32,4 +33,4 @@ Vamos a construir la primera versión por etapas, manteniendo todos los módulos
 - Que la navegación y los formularios sean accesibles con VoiceOver.
 - Que el modo sin conexión y las actualizaciones no provoquen pérdidas.
 
-Las pruebas automatizadas se añadirán junto con esas funciones. La validación en Safari real seguirá siendo necesaria para la instalación y el comportamiento en iPhone.
+Ya hay pruebas automatizadas para versiones, excepciones y validación de respaldos (`npm test`). También se comprobó en Chromium el guardado desde formulario, reapertura, importación inválida, cancelación, exportación, recuperación y rechazo de escrituras con revisión obsoleta. La validación en Safari real seguirá siendo necesaria para la instalación y el comportamiento en iPhone.
