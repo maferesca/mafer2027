@@ -37,3 +37,13 @@ Los cálculos estarán separados de las pantallas para poder probarlos sin depen
 El documento local añade `plans`: elementos de tipo meta o tarea, con prioridad, fecha opcional, notas y estado. Las tareas pueden referenciar una meta existente; no se permiten referencias inexistentes ni metas vinculadas a sí mismas. Al eliminar una meta, sus tareas se desvinculan en la misma escritura.
 
 El formato de respaldo actual es 3. Los documentos previos se normalizan añadiendo `plans: []`, sin modificar agenda ni hábitos. La base física de IndexedDB sigue en versión 1. La edición de estos elementos actualiza su estado actual; el historial de cambios de estado todavía no está implementado.
+
+## Módulos y formato 4
+
+`entries` contiene registros con identificador, tipo y campos de texto validados según `workspace/schema.ts`. Los tipos tienen campos permitidos, límites, fechas, opciones y vínculos explícitos; no se descartan campos desconocidos. Los importes se convierten a centavos antes de calcular. Se rechazan fracciones de centavo, presupuestos duplicados por semana, sustituciones duplicadas de comida por fecha y registros domésticos duplicados.
+
+Los respaldos se exportan ahora en formato 4. Las versiones previas se migran añadiendo `entries: []`, manteniendo agenda, hábitos y metas. Las importaciones aditivas también preservan los registros actuales de los módulos.
+
+La PWA usa el precache de Workbox generado por vite-plugin-pwa. No se envían respaldos ni registros a un servidor. El service worker espera aprobación para activar una actualización; los recursos offline quedan bajo el alcance de la app. La instalación real en Safari sigue siendo una comprobación manual pendiente.
+
+En finanzas, el disponible es planificado: presupuesto más ingresos extra menos gastos y ahorro transferido más retiros. El ahorro neto semanal se calcula con transferencias menos retiros; el saldo sin gastar no se interpreta como ahorro. No hay conexión bancaria ni balance histórico conciliado.

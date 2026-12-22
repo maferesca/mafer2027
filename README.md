@@ -1,101 +1,79 @@
 # Mafer 2027
 
-Una app para tener la organización del día a día en un solo lugar. La estamos construyendo como **PWA**: una web que se podrá agregar a la pantalla de inicio del iPhone.
+Una app personal para organizar el día a día desde el teléfono. Está hecha con React, TypeScript y Vite y se publica como PWA en GitHub Pages.
 
-## Qué hay por ahora
+## Qué puedes usar
 
-Ya tenemos la base con React, TypeScript y Vite, una pantalla de inicio, navegación inferior y el listado de módulos. El diseño usa fondos claros, rosa y rojo vino.
+- Agenda con semanas versionadas y cambios por fecha, más eventos y citas.
+- Hábitos diarios, cantidades, sesiones semanales, pausas y registros anteriores.
+- Metas y pendientes con prioridades, estados y vínculos.
+- Proyectos con etapas, actividades, indicadores y usuarios validados.
+- Finanzas con presupuestos por semana, gastos, ingresos extra, ahorro transferido y retiros.
+- Universidad con materias, horarios y promedio ponderado por créditos.
+- Idiomas con sesiones, recursos y minutos semanales.
+- Oportunidades con requisitos, enlaces, costos, fechas y resultados.
+- Alimentación con recetas, menú recurrente, cambios por fecha y despensa.
+- Hogar con tareas recurrentes y registro de realización por fecha.
+- Registros de salud, revisión semanal y activación de módulos por fecha.
 
-La agenda ya permite crear versiones de una semana base y cambios para una fecha concreta. Los datos se guardan en IndexedDB y se pueden exportar e importar desde Más → Mis respaldos. Hábitos ya permite crear actividades diarias (marcar o registrar cantidades), objetivos de sesiones por semana, pausas y edición de registros anteriores. Metas permite crear y editar metas y pendientes, con notas, prioridades, fechas opcionales y estados. Los demás módulos siguen en preparación. La instalación como PWA y el modo sin conexión todavía están pendientes.
+Los nuevos módulos están en **Más**. Cada uno permite crear, editar y eliminar registros. Los vínculos se validan: si un registro tiene dependencias, primero hay que editarlas o quitarlas para poder borrarlo.
 
-## Cómo correrla
+## Desarrollo
 
-Necesitas Node.js 24 (también está indicado en `.nvmrc`) y npm. Desde la carpeta del proyecto:
+Usa Node.js 24 y npm, desde la raíz del repo:
 
 ```sh
 npm ci
 npm run dev
+npm test
+npm run build
 ```
 
-La app arranca en el puerto 3000. No hace falta configurar un `.env` para esta base.
-
-Si trabajas en Cloud y npm no puede escribir en su caché, usa esto antes de instalar:
+El servidor de desarrollo usa el puerto 3000. No se necesitan secretos ni `.env`. En Cloud, si npm no puede escribir en su caché, usa `export npm_config_cache=/workspace/.cache/npm` antes de instalar.
 
 ```sh
-export npm_config_cache=/workspace/.cache/npm
+npm run build:pages
+npm run preview -- --port 4173 --base=/mafer2027/ --strictPort
 ```
 
-Otros comandos útiles:
+`build:pages` prepara los recursos para `/mafer2027/`. `preview` sirve la compilación local; no publica nada. Las pruebas de reglas se ejecutan con el runner de Node.
 
-```sh
-npm test           # Prueba versiones, excepciones y validación de respaldos
-npm run typecheck  # Revisa los tipos
-npm run build      # Revisa los tipos y genera dist/
-npm run preview    # Sirve la compilación para revisarla localmente
-```
-
-`preview` no publica la app. `npm test` ejecuta las pruebas de agenda, hábitos, metas, migración y respaldos con Node.js 24.
-
-## Cómo está organizado
+## Estructura
 
 ```text
 src/
-  app/                # Pantalla principal y navegación
-  components/         # Componentes compartidos
-  features/           # Módulos de la app
-  lib/                # Utilidades y futuro almacenamiento
-  styles/             # Colores y estilos
-public/               # Recursos estáticos
-docs/
-  product.md          # Funciones y navegación
-  architecture.md     # Decisiones técnicas
-  roadmap.md          # Próximos pasos de desarrollo
+  app/                  # Navegación y composición
+  components/           # Componentes compartidos y avisos offline
+  features/
+    routines/           # Semana base y excepciones
+    habits/             # Hábitos y registros
+    goals/              # Metas y pendientes
+    backups/            # Importación y exportación
+    workspace/          # Esquemas, formularios y resúmenes de módulos
+  lib/                  # Datos, validación, migración e IndexedDB
+  styles/               # Tipografía, paleta y estilos
+public/                 # Iconos de la PWA
+docs/                   # Producto, arquitectura y plan
 ```
 
-Cada módulo irá creciendo dentro de `src/features/` conforme lo implementemos.
+Los formularios de los módulos comparten una estructura definida en `workspace/schema.ts`; sus cálculos (finanzas, promedio, menú) están separados de la interfaz.
 
-## Lo que vamos a construir
+## Datos y respaldos
 
-La primera versión completa incluirá agenda, rutinas, hábitos, metas, proyectos, finanzas, universidad, idiomas, oportunidades, alimentación y organización del hogar. La IA llegará después.
+Todo se guarda en IndexedDB en el navegador, sin cuenta ni sincronización. El código publicado no contiene datos personales. Para cargar datos iniciales, usa Más → Mis respaldos → Importar archivo JSON.
 
-Los datos de la agenda se guardan en el dispositivo, sin inicio de sesión ni sincronización automática. Los respaldos JSON se validan antes de confirmar el reemplazo; se conserva una copia local recuperable del estado anterior. Esa copia comparte el almacenamiento de la app: borrar los datos del navegador elimina también esa copia. Exporta respaldos fuera de la app.
+Puedes añadir conservando lo que ya tienes o reemplazar todo después de confirmar. Se conserva una copia recuperable local del estado previo. Repetir el mismo archivo no duplica identificadores; en conflictos se conserva el registro actual. El formato actual es 4 y admite los formatos anteriores 1, 2 y 3.
 
-La base está probada en Chromium; falta validar retención, descargas e importación en Safari real. No la uses como única copia de información importante.
+Borrar datos de Safari elimina también la copia local. Exporta respaldos fuera de la app. Los datos de un dominio no se trasladan automáticamente a otro. Evita alojar código no confiable en otros sitios que compartan el mismo origen de GitHub Pages.
 
-Para empezar: entra a Agenda → Nueva versión semanal, añade bloques y elige los días. Las nuevas versiones empiezan hoy o después y no reemplazan versiones de la misma fecha. Para ajustes inmediatos usa Editar solo este día. Una excepción vacía deja ese día libre; Volver a la semana base elimina la excepción.
+## Instalar en iPhone y usar sin conexión
 
-Para instalarla en iPhone faltan el manifiesto, los iconos, el modo sin conexión y la publicación en HTTPS. Después validaremos el flujo de Safari → Compartir → Agregar a inicio.
+Abre el sitio en Safari y usa Compartir → Agregar a inicio. Espera el aviso de disponibilidad sin conexión después de la primera carga con internet. La PWA guarda los recursos de la app en caché y mantiene los registros en IndexedDB.
 
-Más detalles en [funciones](docs/product.md), [arquitectura](docs/architecture.md) y [plan de desarrollo](docs/roadmap.md).
+Cuando haya una nueva versión aparecerá un aviso. Guarda los formularios antes de pulsar Actualizar aplicación; los datos ya guardados se conservan. La instalación, VoiceOver y la retención de datos todavía necesitan validación en Safari real; las pruebas automatizadas se hicieron en Chromium.
 
-## Publicación en GitHub Pages
+## Publicación
 
-El workflow `.github/workflows/pages.yml` prueba y compila la app en cada push a `main`, y publica solo `dist/`. Usa `npm run build:pages` para generar los recursos bajo `/mafer2027/`; el servidor de desarrollo sigue funcionando en la raíz.
+El workflow `.github/workflows/pages.yml` ejecuta pruebas y compila en cada push a `main`. Publica solo `dist/` en GitHub Pages. La fuente en Settings → Pages debe ser GitHub Actions. Si falla la compilación o una prueba, no se publica esa versión.
 
-En GitHub → Settings → Pages, la fuente debe ser **GitHub Actions**. El resultado de cada publicación aparece en la pestaña Actions, en «Publicar Mafer 2027». Si falla una prueba o la compilación, no se publica esa versión.
-
-La interfaz publicada es pública. Los datos introducidos se quedan en el navegador y no se incluyen en la publicación. Los datos del enlace de vista previa no se trasladan automáticamente al dominio de Pages: hay que exportarlos e importarlos. Otros sitios bajo el mismo origen de GitHub Pages comparten el ámbito de almacenamiento del navegador; evita alojar código no confiable en ese origen.
-
-La publicación web todavía no añade instalación PWA ni modo sin conexión.
-
-## Usar hábitos
-
-Desde Hábitos puedes crear un hábito con nombre, tipo, objetivo y fecha de inicio. Elige la fecha para registrar o corregir un valor. En esta entrega, los hábitos diarios aplican todos los días desde su inicio y las sesiones semanales se cuentan de lunes a domingo, una por fecha.
-
-Pausar un día conserva su valor y lo excluye del resumen diario. En sesiones semanales, un registro pausado no suma una sesión, pero la meta semanal se mantiene. Borrar registro elimina solo el valor de esa fecha, después de confirmar.
-
-Los objetivos y nombres todavía no se pueden editar ni archivar; la configuración por días y los objetivos cuantitativos semanales siguen pendientes. Los respaldos de hábitos se incorporaron en el formato 2; los respaldos anteriores de agenda siguen siendo importables. Importarlos reemplaza todos los datos, incluidos hábitos, después de confirmar y conservar una copia recuperable.
-
-## Metas y pendientes
-
-En Metas puedes crear una meta o un pendiente independiente, vincular pendientes a metas y editar título, notas, prioridad, fecha y estado. Los filtros muestran activos, completados o todos, y permiten elegir una meta. Las listas se ordenan por prioridad y después por fecha.
-
-Completar una meta no completa sus pendientes. Eliminar una meta pide confirmación y conserva sus pendientes sin vínculo. Inicio muestra los pendientes sin completar con fecha de hoy o anterior. El avance de una meta cuenta sus pendientes completados, sin inventar un porcentaje si no tiene pendientes.
-
-Los respaldos nuevos usan formato 3 y también incluyen metas y pendientes. Los formatos 1 y 2 siguen siendo importables; al confirmar, reemplazan todo el contenido por lo que incluya ese respaldo. La copia recuperable conserva el estado previo.
-
-## Cargar datos iniciales sin publicarlos
-
-Los datos de uso se importan desde un archivo JSON privado, no desde el código del sitio. En Más → Mis respaldos, selecciona el archivo y elige «Añadir y conservar lo que ya tengo». Los elementos nuevos se añaden sin reemplazar los actuales. Repetir la carga del mismo archivo no duplica sus identificadores; las rutinas con una fecha de inicio ya existente conservan la versión actual.
-
-También puedes elegir reemplazar todo, si quieres restaurar un respaldo completo. Ambas opciones requieren confirmar y guardan una copia recuperable del estado anterior. No subas archivos de datos personales a este repositorio ni a `public/`.
+La interfaz es pública; los registros permanecen en el navegador. La IA queda para una versión posterior.

@@ -1,3 +1,7 @@
+import { Review } from "../features/workspace/Review";
+import { moduleActive } from "../features/workspace/schema";
+import { Offline } from "../components/Offline";
+import { Workspace } from "../features/workspace/Workspace";
 import { useEffect, useRef, useState } from "react";
 import { modules } from "../features/modules";
 
@@ -14,6 +18,7 @@ type Tab = (typeof tabs)[number];
 const symbols = ["◉", "▦", "♡", "⚑", "•••"];
 
 export function App() {
+  const [section, setSection] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("Hoy");
   const [stored, setStored] = useState<Stored | null>(null);
   const [busy, setBusy] = useState(false);
@@ -52,7 +57,10 @@ export function App() {
       <header className="brand">
         <a
           href="#main"
-          onClick={() => setTab("Hoy")}
+          onClick={() => {
+            setSection(null);
+            setTab("Hoy");
+          }}
           aria-label="Mafer 2027, inicio"
         >
           mafer<span>2027</span>
@@ -60,6 +68,7 @@ export function App() {
         <span className="edition">MI ESPACIO PERSONAL</span>
       </header>
       <main id="main">
+        <Offline />
         <p role="status" className="status-note">
           {notice ||
             (!stored
@@ -71,7 +80,24 @@ export function App() {
             Volver a intentar
           </button>
         )}
-        {tab === "Hoy" ? (
+        {section && stored ? (
+          <>
+            <button className="text-button" onClick={() => setSection(null)}>
+              Volver
+            </button>
+            {section === "review" ? (
+              <Review data={stored.data} />
+            ) : (
+              <Workspace
+                key={section}
+                module={section}
+                data={stored.data}
+                busy={busy}
+                commit={commit}
+              />
+            )}
+          </>
+        ) : tab === "Hoy" ? (
           <>
             <p className="eyebrow">UN DÍA A LA VEZ</p>
             <h1>
@@ -156,10 +182,25 @@ export function App() {
             <h1>
               Mi <em>espacio.</em>
             </h1>
+            <div className="actions">
+              {[
+                ["calendar", "Eventos y citas"],
+                ["review", "Revisión semanal"],
+                ["settings", "Ajustes de módulos"],
+                ["health", "Registros de salud"],
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  className="text-button"
+                  onClick={() => setSection(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
             <p className="intro">
-              Tu espacio está creciendo. Puedes organizar tu rutina, registrar
-              hábitos, organizar metas y gestionar respaldos; los demás módulos
-              siguen en preparación.
+              Tus módulos, registros y respaldos en un solo lugar. Puedes
+              pausarlos o programar su activación desde Ajustes de módulos.
             </p>
             {stored && (
               <Backups data={stored.data} busy={busy} commit={commit} />
@@ -174,13 +215,41 @@ export function App() {
                     <h2>{module.name}</h2>
                     <p>{module.description}</p>
                   </div>
+                  <button
+                    className="text-button"
+                    disabled={
+                      stored
+                        ? !moduleActive(
+                            stored.data.entries,
+                            module.id,
+                            localDate(),
+                          )
+                        : true
+                    }
+                    onClick={() => {
+                      if (
+                        ["routines", "calendar", "habits", "goals"].includes(
+                          module.id,
+                        )
+                      ) {
+                        setTab(
+                          module.id === "habits"
+                            ? "Hábitos"
+                            : module.id === "goals"
+                              ? "Metas"
+                              : "Agenda",
+                        );
+                      } else setSection(module.id);
+                      window.scrollTo({ top: 0 });
+                    }}
+                  >
+                    Abrir
+                  </button>
                   <span className="module-state">
-                    {module.id === "routines" ||
-                    module.id === "calendar" ||
-                    module.id === "habits" ||
-                    module.id === "goals"
-                      ? "Base lista"
-                      : "Por crear"}
+                    {stored &&
+                    !moduleActive(stored.data.entries, module.id, localDate())
+                      ? "Pausado"
+                      : "Disponible"}
                   </span>
                 </article>
               ))}
@@ -207,6 +276,7 @@ export function App() {
             key={item}
             aria-current={tab === item ? "page" : undefined}
             onClick={() => {
+              setSection(null);
               setTab(item);
               window.scrollTo({ top: 0 });
             }}

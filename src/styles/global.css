@@ -564,3 +564,35 @@ textarea:focus-visible {
   color: var(--muted);
   font-size: var(--text-caption);
 }
+.workspace-panel button {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--wine);
+  padding: 12px 16px;
+  min-height: 44px;
+  font-size: var(--text-small);
+}
+.summary-card {
+  padding: 20px;
+  background: var(--blush);
+  border-radius: 20px;
+  margin: 20px 0;
+  overflow-wrap: anywhere;
+}
+.summary-card p,
+.entry-field {
+  font-size: var(--text-small);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.module-list article {
+  flex-wrap: wrap;
+}
+.module-list article > div {
+  flex: 1;
+  min-width: 100px;
+}
+.workspace-panel input {
+  width: 100%;
+}

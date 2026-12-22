@@ -36,7 +36,7 @@ test("respaldo de ida y vuelta y rechazo de estructura desconocida", () => {
   assert.deepEqual(parseBackup(backupText(data)), data);
   assert.throws(() => parseBackup("{"));
   assert.throws(() =>
-    parseBackup(backupText(data).replace('"version": 3', '"version": 99')),
+    parseBackup(backupText(data).replace('"version": 4', '"version": 99')),
   );
   assert.throws(() => parseBackup(backupText(data).replace("09:00", "25:00")));
   assert.throws(() =>
@@ -207,7 +207,7 @@ test("pendientes de hoy excluyen completados, futuros y metas", async () => {
 });
 
 test("respaldo v2 preserva hábitos al añadir metas vacías", () => {
-  const { plans, ...old } = emptyData();
+  const { plans, entries, ...old } = emptyData();
   const migrated = parseBackup(
     JSON.stringify({
       app: "mafer2027",
@@ -221,7 +221,7 @@ test("respaldo v2 preserva hábitos al añadir metas vacías", () => {
     parseBackup(
       JSON.stringify({
         app: "mafer2027",
-        version: 3,
+        version: 4,
         exportedAt: "2027-01-01T00:00:00Z",
         data: old,
       }),
@@ -263,5 +263,192 @@ test("carga aditiva conserva registros y no duplica el mismo archivo", async () 
   assert.deepEqual(
     mergeData(recorded, withHabit).habitRecords,
     recorded.habitRecords,
+  );
+});
+
+test("módulos: centavos exactos, saldo planificado y ahorro neto separado", async () => {
+  const { financeSummary, cents } =
+    await import("../features/workspace/schema.ts");
+  const budget = {
+    id: "b",
+    kind: "budget",
+    values: {
+      title: "Semana",
+      week: "2027-01-04",
+      personal: "2500",
+      grocery: "1000",
+      minimum: "500",
+      ideal: "1000",
+      notes: "",
+    },
+  };
+  const movement = (
+    id: string,
+    type: string,
+    amount: string,
+    date = "2027-01-04",
+  ) => ({
+    id,
+    kind: "movement",
+    values: {
+      title: id,
+      date,
+      account: "Personal",
+      type,
+      amount,
+      category: "Otros",
+      notes: "",
+    },
+  });
+  const data = {
+    ...emptyData(),
+    entries: [
+      budget,
+      movement("g", "Gasto", "100.10"),
+      movement("s", "Ahorro transferido", "500"),
+      movement("r", "Retiro del ahorro", "100"),
+      movement("future", "Gasto", "10", "2027-01-11"),
+    ],
+  };
+  assert.equal(cents("0.29"), 29);
+  const total = financeSummary(data.entries, "2027-01-04");
+  assert.equal(total.personal, 199990);
+  assert.equal(total.grocery, 100000);
+  assert.equal(total.saving, 40000);
+  assert.equal(total.expenses, 10010);
+  assert.deepEqual(parseBackup(backupText(data)), data);
+});
+test("materias sin nota se excluyen y sustituciones del menú no cambian plantilla", async () => {
+  const { weightedGrade, menuFor } =
+    await import("../features/workspace/schema.ts");
+  const subject = (id: string, grade: string, credits: string) => ({
+    id,
+    kind: "subject",
+    values: {
+      title: id,
+      semester: "A",
+      credits,
+      grade,
+      schedule: "",
+      notes: "",
+    },
+  });
+  assert.equal(
+    weightedGrade(
+      [
+        subject("a", "100", "3"),
+        subject("b", "80", "1"),
+        subject("c", "", "5"),
+      ],
+      "A",
+    ),
+    95,
+  );
+  assert.equal(weightedGrade([subject("a", "0", "1")], "A"), 0);
+  const menu = (id: string, date: string, title: string) => ({
+    id,
+    kind: "menu",
+    values: {
+      title,
+      date,
+      day: "Lunes",
+      meal: "Comida",
+      recipe: "",
+      notes: "",
+    },
+  });
+  const entries = [
+    menu("master", "", "Base"),
+    menu("override", "2027-01-04", "Cambio"),
+  ];
+  assert.equal(menuFor(entries, "2027-01-04")[0].values.title, "Cambio");
+  assert.equal(menuFor(entries, "2027-01-11")[0].values.title, "Base");
+});
+test("registros de módulos rechazan referencias, enlaces y dinero inválidos", async () => {
+  const { validateData } = await import("./data.ts");
+  assert.throws(() =>
+    validateData({
+      ...emptyData(),
+      entries: [{ id: "bad", kind: "unknown", values: {} }],
+    }),
+  );
+  const movement = {
+    id: "a",
+    kind: "movement",
+    values: {
+      title: "Prueba",
+      date: "2027-01-04",
+      account: "Personal",
+      type: "Gasto",
+      amount: "1.001",
+      category: "Otros",
+      notes: "",
+    },
+  };
+  assert.throws(() => validateData({ ...emptyData(), entries: [movement] }));
+  const task = {
+    id: "t",
+    kind: "projectTask",
+    values: {
+      title: "Paso",
+      project: "missing",
+      date: "",
+      status: "Hecho",
+      notes: "",
+    },
+  };
+  assert.throws(() => validateData({ ...emptyData(), entries: [task] }));
+});
+test("formato 3 migra metas y conserva los datos iniciales privados", () => {
+  const { entries, ...old } = emptyData();
+  const migrated = parseBackup(
+    JSON.stringify({
+      app: "mafer2027",
+      version: 3,
+      exportedAt: "2027-01-01T00:00:00Z",
+      data: old,
+    }),
+  );
+  assert.deepEqual(migrated.entries, []);
+});
+
+test("activación por etapa y registros de tareas domésticas sin duplicados", async () => {
+  const { moduleActive, validEntries } =
+    await import("../features/workspace/schema.ts");
+  const setting = (id: string, from: string, status: string) => ({
+    id,
+    kind: "moduleSetting",
+    values: { title: "Etapa", module: "food", from, status, notes: "" },
+  });
+  const entries = [
+    setting("pause", "2027-01-01", "Pausado"),
+    setting("resume", "2027-02-05", "Activo"),
+  ];
+  assert.equal(moduleActive(entries, "food", "2027-01-31"), false);
+  assert.equal(moduleActive(entries, "food", "2027-02-05"), true);
+  assert.equal(moduleActive(entries, "projects", "2027-01-31"), true);
+  assert.equal(
+    validEntries([...entries, setting("duplicate", "2027-02-05", "Pausado")]),
+    false,
+  );
+  const chore = {
+    id: "chore",
+    kind: "chore",
+    values: { title: "Tarea", day: "Diario", notes: "" },
+  };
+  const done = {
+    id: "done",
+    kind: "choreDone",
+    values: {
+      title: "Registro",
+      chore: "chore",
+      date: "2027-01-04",
+      notes: "",
+    },
+  };
+  assert.equal(validEntries([chore, done]), true);
+  assert.equal(
+    validEntries([chore, done, { ...done, id: "duplicate" }]),
+    false,
   );
 });

@@ -109,8 +109,9 @@ export function Backups({
             Este respaldo contiene {pending.versions.length} versiones y{" "}
             {pending.overrides.length} días personalizados,{" "}
             {pending.habits.length} hábitos y {pending.habitRecords.length}{" "}
-            registros de hábitos y {pending.plans.length} metas/pendientes. Se
-            guardará una copia local del estado actual antes de importar.
+            registros de hábitos y {pending.plans.length} metas/pendientes y{" "}
+            {pending.entries.length} registros de módulos. Se guardará una copia
+            local del estado actual antes de importar.
           </p>
           <div className="actions">
             <button

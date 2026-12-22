@@ -1,3 +1,5 @@
+import { validEntries } from "../features/workspace/schema.ts";
+import type { Entry } from "../features/workspace/schema.ts";
 export interface Block {
   id: string;
   title: string;
@@ -34,6 +36,7 @@ export interface PlanItem {
   status: "todo" | "doing" | "done";
 }
 export interface Data {
+  entries: Entry[];
   plans: PlanItem[];
   habits: Habit[];
   habitRecords: HabitRecord[];
@@ -45,6 +48,7 @@ export interface Stored {
   data: Data;
 }
 export const emptyData = (): Data => ({
+  entries: [],
   plans: [],
   versions: [],
   overrides: [],
@@ -100,7 +104,15 @@ function blocks(v: unknown): v is Block[] {
 }
 export function validateData(v: unknown): Data {
   if (
-    !obj(v, ["versions", "overrides", "habits", "habitRecords", "plans"]) ||
+    !obj(v, [
+      "versions",
+      "overrides",
+      "habits",
+      "habitRecords",
+      "plans",
+      "entries",
+    ]) ||
+    !validEntries(v.entries) ||
     !validPlans(v.plans) ||
     !validHabits(v.habits, v.habitRecords) ||
     !Array.isArray(v.versions) ||
@@ -123,7 +135,7 @@ export function validateData(v: unknown): Data {
     !unique(v.overrides.map((x) => x.date))
   )
     throw new Error(
-      "La estructura de los datos no es válida. Revisa actividades, horas y días.",
+      "No se pudieron validar los datos. Revisa fechas, importes, campos obligatorios y vínculos.",
     );
   return structuredClone(v) as unknown as Data;
 }
@@ -165,7 +177,7 @@ export function backupText(data: Data) {
   return JSON.stringify(
     {
       app: "mafer2027",
-      version: 3,
+      version: 4,
       exportedAt: new Date().toISOString(),
       data: validateData(data),
     },
@@ -183,12 +195,15 @@ export function parseBackup(text: string): Data {
   if (
     !obj(v, ["app", "version", "exportedAt", "data"]) ||
     v.app !== "mafer2027" ||
-    (v.version !== 1 && v.version !== 2 && v.version !== 3) ||
+    (v.version !== 1 &&
+      v.version !== 2 &&
+      v.version !== 3 &&
+      v.version !== 4) ||
     typeof v.exportedAt !== "string" ||
     !Number.isFinite(Date.parse(v.exportedAt))
   )
     throw new Error("Este respaldo no es compatible con la app.");
-  return v.version === 3 ? validateData(v.data) : migrateData(v.data);
+  return v.version === 4 ? validateData(v.data) : migrateData(v.data);
 }
 
 function validHabits(habits: unknown, records: unknown): boolean {
@@ -247,9 +262,17 @@ function validHabits(habits: unknown, records: unknown): boolean {
 // Compatibility is explicit: unknown fields are never discarded.
 export function migrateData(value: unknown): Data {
   if (obj(value, ["versions", "overrides"]))
-    return validateData({ ...value, habits: [], habitRecords: [], plans: [] });
+    return validateData({
+      ...value,
+      habits: [],
+      habitRecords: [],
+      plans: [],
+      entries: [],
+    });
   if (obj(value, ["versions", "overrides", "habits", "habitRecords"]))
-    return validateData({ ...value, plans: [] });
+    return validateData({ ...value, plans: [], entries: [] });
+  if (obj(value, ["versions", "overrides", "habits", "habitRecords", "plans"]))
+    return validateData({ ...value, entries: [] });
   return validateData(value);
 }
 export function weekStart(date: string): string {
@@ -366,6 +389,19 @@ export function mergeData(current: Data, incoming: Data): Data {
   validateData(current);
   validateData(incoming);
   return validateData({
+    entries: [
+      ...current.entries,
+      ...incoming.entries.filter(
+        (e) =>
+          !current.entries.some(
+            (c) =>
+              c.id === e.id ||
+              (c.kind === "budget" &&
+                e.kind === "budget" &&
+                c.values.week === e.values.week),
+          ),
+      ),
+    ],
     versions: [
       ...current.versions,
       ...incoming.versions.filter(
