@@ -93,3 +93,9 @@ En Metas puedes crear una meta o un pendiente independiente, vincular pendientes
 Completar una meta no completa sus pendientes. Eliminar una meta pide confirmación y conserva sus pendientes sin vínculo. Inicio muestra los pendientes sin completar con fecha de hoy o anterior. El avance de una meta cuenta sus pendientes completados, sin inventar un porcentaje si no tiene pendientes.
 
 Los respaldos nuevos usan formato 3 y también incluyen metas y pendientes. Los formatos 1 y 2 siguen siendo importables; al confirmar, reemplazan todo el contenido por lo que incluya ese respaldo. La copia recuperable conserva el estado previo.
+
+## Cargar datos iniciales sin publicarlos
+
+Los datos de uso se importan desde un archivo JSON privado, no desde el código del sitio. En Más → Mis respaldos, selecciona el archivo y elige «Añadir y conservar lo que ya tengo». Los elementos nuevos se añaden sin reemplazar los actuales. Repetir la carga del mismo archivo no duplica sus identificadores; las rutinas con una fecha de inicio ya existente conservan la versión actual.
+
+También puedes elegir reemplazar todo, si quieres restaurar un respaldo completo. Ambas opciones requieren confirmar y guardan una copia recuperable del estado anterior. No subas archivos de datos personales a este repositorio ni a `public/`.

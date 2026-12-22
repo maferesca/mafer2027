@@ -228,3 +228,40 @@ test("respaldo v2 preserva hábitos al añadir metas vacías", () => {
     ),
   );
 });
+
+test("carga aditiva conserva registros y no duplica el mismo archivo", async () => {
+  const { mergeData, putPlan, putHabitRecord } = await import("./data.ts");
+  const plan = {
+    id: "goal",
+    kind: "goal" as const,
+    title: "Meta",
+    notes: "",
+    goalId: null,
+    priority: "normal" as const,
+    due: null,
+    status: "todo" as const,
+  };
+  const incoming = putPlan(emptyData(), plan);
+  const current = putPlan(emptyData(), { ...plan, status: "done" });
+  const merged = mergeData(current, incoming);
+  assert.equal(merged.plans[0].status, "done");
+  assert.deepEqual(mergeData(merged, incoming), merged);
+  const h = {
+    id: "h",
+    name: "Hábito",
+    kind: "check" as const,
+    target: 1,
+    unit: "vez",
+    from: "2027-01-01",
+  };
+  const withHabit = { ...emptyData(), habits: [h] };
+  const recorded = putHabitRecord(
+    withHabit,
+    { habitId: "h", date: "2027-01-02", value: 1, paused: false },
+    "2027-01-03",
+  );
+  assert.deepEqual(
+    mergeData(recorded, withHabit).habitRecords,
+    recorded.habitRecords,
+  );
+});

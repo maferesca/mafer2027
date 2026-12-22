@@ -360,3 +360,45 @@ export function dueTasks(data: Data, date = localDate()): PlanItem[] {
     )
     .sort((a, b) => a.due!.localeCompare(b.due!));
 }
+
+// Additive import: existing entries and date exceptions always win.
+export function mergeData(current: Data, incoming: Data): Data {
+  validateData(current);
+  validateData(incoming);
+  return validateData({
+    versions: [
+      ...current.versions,
+      ...incoming.versions.filter(
+        (v) =>
+          !current.versions.some((c) => c.id === v.id || c.from === v.from),
+      ),
+    ],
+    overrides: [
+      ...current.overrides,
+      ...incoming.overrides.filter(
+        (v) => !current.overrides.some((c) => c.date === v.date),
+      ),
+    ],
+    habits: [
+      ...current.habits,
+      ...incoming.habits.filter(
+        (v) => !current.habits.some((c) => c.id === v.id),
+      ),
+    ],
+    habitRecords: [
+      ...current.habitRecords,
+      ...incoming.habitRecords.filter(
+        (v) =>
+          !current.habitRecords.some(
+            (c) => c.habitId === v.habitId && c.date === v.date,
+          ),
+      ),
+    ],
+    plans: [
+      ...current.plans,
+      ...incoming.plans.filter(
+        (v) => !current.plans.some((c) => c.id === v.id),
+      ),
+    ],
+  });
+}

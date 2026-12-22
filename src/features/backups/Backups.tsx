@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { backupText, parseBackup } from "../../lib/data";
+import { backupText, parseBackup, mergeData } from "../../lib/data";
 import type { Data } from "../../lib/data";
 import { recovery } from "../../lib/storage";
 export function Backups({
@@ -13,6 +13,7 @@ export function Backups({
 }) {
   const [pending, setPending] = useState<Data | null>(null);
   const [message, setMessage] = useState("");
+  const [mode, setMode] = useState<"add" | "replace">("add");
   const [reading, setReading] = useState(false);
   function download() {
     const url = URL.createObjectURL(
@@ -26,6 +27,7 @@ export function Backups({
   }
   async function read(file: File | undefined) {
     setPending(null);
+    setMode("add");
     setMessage("");
     if (!file) return;
     setReading(true);
@@ -68,6 +70,7 @@ export function Backups({
             try {
               const copy = await recovery();
               setPending(copy);
+              setMode("replace");
               setMessage(
                 copy
                   ? "Copia anterior recuperada. Confirma para restaurarla."
@@ -85,25 +88,51 @@ export function Backups({
       </fieldset>
       {pending && (
         <div className="import-confirm">
-          <h3>¿Reemplazar los datos actuales?</h3>
+          <h3>¿Cómo quieres cargar estos datos?</h3>
+          <label>
+            Forma de importar
+            <select
+              disabled={busy}
+              value={mode}
+              onChange={(e) => setMode(e.target.value as "add" | "replace")}
+            >
+              <option value="add">Añadir y conservar lo que ya tengo</option>
+              <option value="replace">Reemplazar todo con este archivo</option>
+            </select>
+          </label>
+          <p>
+            {mode === "add"
+              ? "Se añaden los elementos nuevos. Si ya existe el mismo elemento o una rutina con la misma fecha de inicio, se conserva el actual. Puedes cargar el mismo archivo otra vez sin duplicarlo."
+              : "Se reemplazarán todos los datos actuales, también los que no aparezcan en este archivo."}
+          </p>
           <p>
             Este respaldo contiene {pending.versions.length} versiones y{" "}
             {pending.overrides.length} días personalizados,{" "}
             {pending.habits.length} hábitos y {pending.habitRecords.length}{" "}
             registros de hábitos y {pending.plans.length} metas/pendientes. Se
-            guardará una copia local del estado actual antes de reemplazarlo.
+            guardará una copia local del estado actual antes de importar.
           </p>
           <div className="actions">
             <button
               disabled={busy}
               onClick={async () => {
-                if (await commit(pending, true)) {
-                  setPending(null);
-                  setMessage("Respaldo importado.");
+                try {
+                  const next =
+                    mode === "add" ? mergeData(data, pending) : pending;
+                  if (await commit(next, true)) {
+                    setPending(null);
+                    setMessage("Datos importados.");
+                  }
+                } catch (error) {
+                  setMessage(
+                    error instanceof Error
+                      ? error.message
+                      : "No se pudo importar.",
+                  );
                 }
               }}
             >
-              Confirmar reemplazo
+              {mode === "add" ? "Confirmar carga" : "Confirmar reemplazo"}
             </button>
             <button disabled={busy} onClick={() => setPending(null)}>
               Cancelar importación
