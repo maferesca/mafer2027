@@ -530,3 +530,29 @@ test("captura rápida genera conceptos sin alterar títulos existentes", async (
   assert.equal(saving.values.title, "Ahorro transferido");
   assert.equal(saving.values.category, "Otros");
 });
+
+test("vista horaria conserva minutos exactos y huecos sin inventar actividades", async () => {
+  const { hourlyRows } = await import("../features/routines/hours.ts");
+  const blocks = [
+    { id: "a", title: "Prueba", time: "09:30", days: [1] },
+    { id: "b", title: "Otra", time: "11:15", days: [1] },
+  ];
+  const hourly = hourlyRows(blocks, 60);
+  assert.equal(hourly.find((r) => r.time === "09:00")?.blocks[0].time, "09:30");
+  assert.equal(hourly.find((r) => r.time === "10:00")?.blocks.length, 0);
+  assert.equal(
+    hourlyRows(blocks, 30).find((r) => r.time === "11:00")?.blocks[0].time,
+    "11:15",
+  );
+  assert.equal(hourlyRows([], 60).length, 15);
+});
+
+test("medias horas incluye inicios del último tramo nocturno", async () => {
+  const { hourlyRows } = await import("../features/routines/hours.ts");
+  const rows = hourlyRows(
+    [{ id: "late", title: "Último bloque", time: "23:45", days: [1] }],
+    30,
+  );
+  assert.equal(rows.at(-1)?.time, "23:30");
+  assert.equal(rows.at(-1)?.blocks[0].time, "23:45");
+});

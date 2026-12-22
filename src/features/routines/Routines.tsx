@@ -1,3 +1,4 @@
+import { hourlyRows } from "./hours";
 import { useState } from "react";
 import { addVersion, dayBlocks, localDate, templateAt } from "../../lib/data";
 import type { Block, Data } from "../../lib/data";
@@ -128,6 +129,10 @@ export function Routines({ data, busy, commit }: Props) {
   const [draft, setDraft] = useState<Block[] | null>(null);
   const [from, setFrom] = useState(localDate());
   const [error, setError] = useState("");
+  const [step, setStep] = useState<30 | 60>(60);
+  const [quick, setQuick] = useState<{ time: string; title: string } | null>(
+    null,
+  );
   const selected = templateAt(data, date);
   const override = data.overrides.some((o) => o.date === date);
   async function submit(e: React.FormEvent) {
@@ -156,7 +161,7 @@ export function Routines({ data, busy, commit }: Props) {
       <h1>
         Mi <em>agenda.</em>
       </h1>
-      <fieldset disabled={busy || draft !== null}>
+      <fieldset disabled={busy || draft !== null || quick !== null}>
         <legend>Consultar agenda</legend>
         <label>
           Fecha
@@ -177,11 +182,107 @@ export function Routines({ data, busy, commit }: Props) {
             ? `Semana base desde ${selected.from}.`
             : "Todavía no hay una semana base para esta fecha."}
       </p>
-      <DayList data={data} date={date} />
+      <div className="segmented" aria-label="Detalle del horario">
+        <button aria-pressed={step === 60} onClick={() => setStep(60)}>
+          Por hora
+        </button>
+        <button aria-pressed={step === 30} onClick={() => setStep(30)}>
+          Cada 30 min
+        </button>
+      </div>
+      <ol className="hour-grid">
+        {hourlyRows(dayBlocks(data, date), step).map((row) => (
+          <li key={row.time}>
+            <time>{row.time}</time>
+            <div>
+              {row.blocks.map((b) => (
+                <div className="hour-activity" key={b.id}>
+                  {b.time !== row.time && <small>{b.time}</small>}
+                  <span>{b.title}</span>
+                </div>
+              ))}
+              <button
+                className={row.blocks.length ? "hour-add" : "hour-free"}
+                disabled={busy || draft !== null || quick !== null}
+                aria-label={`Añadir actividad a las ${row.time}`}
+                onClick={() => {
+                  setQuick({ time: row.time, title: "" });
+                  setError("");
+                  requestAnimationFrame(() =>
+                    document
+                      .getElementById("quick-hour")
+                      ?.scrollIntoView({ block: "center" }),
+                  );
+                }}
+              >
+                {row.blocks.length ? "+ Añadir" : "Libre · Añadir"}
+              </button>
+            </div>
+          </li>
+        ))}
+      </ol>
+      {quick && (
+        <form
+          id="quick-hour"
+          className="guided-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setError("");
+            const blocks = [
+              ...dayBlocks(data, date),
+              {
+                id: crypto.randomUUID(),
+                title: quick.title.trim(),
+                time: quick.time,
+                days: [new Date(`${date}T12:00:00`).getDay()],
+              },
+            ];
+            if (
+              await commit({
+                ...data,
+                overrides: [
+                  ...data.overrides.filter((o) => o.date !== date),
+                  { date, blocks },
+                ],
+              })
+            )
+              setQuick(null);
+          }}
+        >
+          <fieldset disabled={busy}>
+            <legend>Añadir solo a este día</legend>
+            <label>
+              Actividad
+              <input
+                autoFocus
+                required
+                maxLength={120}
+                value={quick.title}
+                onChange={(e) => setQuick({ ...quick, title: e.target.value })}
+              />
+            </label>
+            <label>
+              Hora
+              <input
+                type="time"
+                required
+                value={quick.time}
+                onChange={(e) => setQuick({ ...quick, time: e.target.value })}
+              />
+            </label>
+            <div className="actions">
+              <button type="submit">Guardar actividad</button>
+              <button type="button" onClick={() => setQuick(null)}>
+                Cancelar
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      )}
       {draft === null ? (
         <div className="actions">
           <button
-            disabled={busy}
+            disabled={busy || quick !== null}
             onClick={() => {
               setMode("day");
               setDraft(dayBlocks(data, date));
@@ -191,7 +292,7 @@ export function Routines({ data, busy, commit }: Props) {
             Editar solo este día
           </button>
           <button
-            disabled={busy}
+            disabled={busy || quick !== null}
             onClick={() => {
               setMode("template");
               setFrom(localDate());

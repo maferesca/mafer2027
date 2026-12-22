@@ -83,3 +83,9 @@ La interfaz es pública; los registros permanecen en el navegador. La IA queda p
 Los ámbitos usan formularios guiados: opciones seleccionables, fechas y horas nativas, montos y minutos frecuentes y controles para aumentar o disminuir cantidades. Los campos opcionales están en Más detalles; conservan sus valores aunque el desplegable esté cerrado.
 
 Finanzas ofrece accesos para gasto, ahorro y presupuesto. El concepto puede generarse desde la categoría si se deja vacío. Idiomas recuerda el último idioma y permite elegir la duración. Los movimientos, sesiones, eventos y registros de salud se pueden repetir en un nuevo borrador con la fecha consultada; siempre hay que confirmar Guardar. Compras y actividades de proyectos pueden marcarse directamente desde la lista.
+
+## Agenda por horas
+
+La rutina se muestra en filas horarias o de 30 minutos, conservando la hora exacta de cada actividad. La vista abarca al menos de 09:00 a 23:00 y se amplía si hay actividades fuera de ese rango. Los espacios libres no se interpretan como obligaciones ni como continuación de la actividad anterior.
+
+Toca un espacio para añadir una actividad solo a esa fecha. La semana base y los demás días se conservan. El detalle de una rutina personal se carga desde el archivo privado, sin incluirlo en el sitio público.
