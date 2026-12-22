@@ -1,64 +1,64 @@
 # Mafer 2027
 
-Aplicación personal para organizar días, hábitos, metas, proyectos y finanzas sin perder el historial. Diseñada para iPhone como **PWA**, sin cuenta y con almacenamiento local. Nombre elegido: **Mafer 2027**.
+Una app para tener la organización del día a día en un solo lugar. La estamos construyendo como **PWA**: una web que se podrá agregar a la pantalla de inicio del iPhone.
 
-## Estado actual
+## Qué hay por ahora
 
-Base React + TypeScript + Vite, pantalla inicial adaptable, navegación inferior y catálogo de módulos. Las pantallas son una estructura inicial; **todavía no guardan datos**. No hay datos personales precargados ni indicadores ficticios de progreso.
+Ya tenemos la base con React, TypeScript y Vite, una pantalla de inicio, navegación inferior y el listado de módulos. El diseño usa fondos claros, rosa y rojo vino.
 
-Instalación PWA, funcionamiento offline, almacenamiento, respaldos y formularios están pendientes. El alcance de la primera versión incluye todos los módulos; este primer commit no constituye esa versión completa. La IA se incorporará después.
+Por ahora las pantallas son el punto de partida: todavía no guardan datos. La instalación como PWA, el modo sin conexión y los respaldos se irán sumando durante el desarrollo.
 
-## Desarrollo
+## Cómo correrla
 
-Usar Node.js 24 (ver `.nvmrc`) y npm. Desde la raíz del repositorio:
+Necesitas Node.js 24 (también está indicado en `.nvmrc`) y npm. Desde la carpeta del proyecto:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Servidor de desarrollo en el puerto 3000. En Cloud, si la caché predeterminada de npm no es escribible, ejecutar primero `export npm_config_cache=/workspace/.cache/npm`. No se necesitan secretos ni archivos `.env` para esta base.
+La app arranca en el puerto 3000. No hace falta configurar un `.env` para esta base.
+
+Si trabajas en Cloud y npm no puede escribir en su caché, usa esto antes de instalar:
 
 ```sh
-npm run typecheck
-npm run build
-npm run preview
+export npm_config_cache=/workspace/.cache/npm
 ```
 
-`build` comprueba TypeScript y genera `dist/`. `preview` sirve esa compilación para revisión local; no publica la aplicación. Todavía no hay una suite de pruebas automatizadas. Se añadirá junto con las reglas de recurrencia, registro y respaldo.
+Otros comandos útiles:
 
-## Estructura
+```sh
+npm run typecheck  # Revisa los tipos
+npm run build      # Revisa los tipos y genera dist/
+npm run preview    # Sirve la compilación para revisarla localmente
+```
+
+`preview` no publica la app. Todavía no hay una suite de pruebas automatizadas en el repo; la añadiremos junto con las funciones de datos.
+
+## Cómo está organizado
 
 ```text
 src/
-  app/                # Composición y navegación
-  components/         # Componentes reutilizables
-  features/           # Catálogo y módulos funcionales
-  lib/                # Persistencia y utilidades compartidas
-  styles/             # Paleta y estilos globales
-public/               # Recursos estáticos; futuros iconos PWA
+  app/                # Pantalla principal y navegación
+  components/         # Componentes compartidos
+  features/           # Módulos de la app
+  lib/                # Utilidades y futuro almacenamiento
+  styles/             # Colores y estilos
+public/               # Recursos estáticos
 docs/
-  product.md          # Requisitos y decisiones
-  architecture.md     # Arquitectura y privacidad
-  roadmap.md          # Trabajo pendiente y validación
+  product.md          # Funciones y navegación
+  architecture.md     # Decisiones técnicas
+  roadmap.md          # Próximos pasos de desarrollo
 ```
 
-Cada módulo se desarrollará dentro de `src/features/` cuando tenga implementación; evitamos carpetas vacías para funcionalidades inexistentes.
+Cada módulo irá creciendo dentro de `src/features/` conforme lo implementemos.
 
-## Acuerdos de producto
+## Lo que vamos a construir
 
-- Todos los módulos en la primera versión: Hoy, rutinas, agenda, hábitos/salud, metas/pendientes, proyectos, finanzas, universidad, idiomas, oportunidades, alimentación/despensa y limpieza.
-- Menú, universidad y limpieza disponibles con activación configurable según la etapa. La fecha propuesta de febrero debe poder modificarse.
-- Semana recurrente con versiones; editar una fecha no altera la plantilla ni el historial.
-- Registro mixto; descansos y pausas no penalizan el cumplimiento.
-- Uso individual sin autenticación; datos locales con exportación e importación de respaldo por implementar.
-- IA posterior y cambios únicamente con aprobación. Sin Pomodoro ni temporizadores.
-- Diseño móvil claro: tarjetas, gráficos, navegación inferior, rosa/frambuesa/vino y títulos editoriales.
+La primera versión completa incluirá agenda, rutinas, hábitos, metas, proyectos, finanzas, universidad, idiomas, oportunidades, alimentación y organización del hogar. La IA llegará después.
 
-## Privacidad y uso en iPhone
+La idea es guardar los datos en el dispositivo, sin inicio de sesión, y permitir exportar e importar respaldos. No habrá sincronización automática. Antes de usar datos reales necesitamos terminar y probar ese flujo: borrar los datos del navegador puede eliminar los registros locales.
 
-Sin cuenta no habrá sincronización automática. Borrar datos de Safari, perder el equipo o cambiar de dominio puede dejar los registros inaccesibles. Se necesita respaldo exportable antes de usar la app para datos reales. No incluir información de salud, finanzas ni el PDF personal en el repositorio.
+Para instalarla en iPhone faltan el manifiesto, los iconos, el modo sin conexión y la publicación en HTTPS. Después validaremos el flujo de Safari → Compartir → Agregar a inicio.
 
-Cuando estén implementados el manifiesto, los iconos y el modo offline, se validará la instalación desde Safari → Compartir → Agregar a inicio, en un sitio HTTPS. No está publicado ni listo para instalar en esta etapa.
-
-Ver [producto](docs/product.md), [arquitectura](docs/architecture.md) y [plan](docs/roadmap.md).
+Más detalles en [funciones](docs/product.md), [arquitectura](docs/architecture.md) y [plan de desarrollo](docs/roadmap.md).

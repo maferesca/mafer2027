@@ -1,21 +1,29 @@
-# Arquitectura inicial
+# Cómo está armada
 
-## Base implementada
+## Base actual
 
-React y TypeScript sobre Vite, aplicación cliente estática. Navegación inicial por estado en memoria; no hay servidor, autenticación ni llamadas externas en ejecución. Estilos con variables CSS, áreas seguras de iPhone y fuentes del sistema para evitar descargas externas.
+Usamos React y TypeScript con Vite. La app corre en el navegador y la navegación inicial funciona con estado en memoria. Todavía no hay backend ni almacenamiento.
 
-## Plan de persistencia (por implementar)
+Los estilos usan variables CSS, espacio para las áreas seguras del iPhone y fuentes del sistema. Así la base no necesita descargar fuentes externas.
 
-IndexedDB para registros estructurados, con esquema versionado y migraciones. Separar rutinas/versiones, excepciones y registros fechados. Fechas de calendario como YYYY-MM-DD, sin conversiones UTC que desplacen un día. Importes en centavos MXN. Los valores monetarios y fechas del usuario no se inicializan con demostraciones.
+## Guardado local
 
-Respaldos JSON con versión, fecha de exportación y validación antes de importar. Importación atómica y confirmación previa al reemplazo, conservando una copia recuperable. El archivo contiene datos privados: informar a la persona y no enviarlo a servicios externos.
+El siguiente paso es añadir IndexedDB con un esquema versionado y migraciones. Las plantillas, sus versiones y los registros por fecha se guardarán por separado para poder editar un día sin cambiar el resto.
 
-## PWA (por implementar)
+Las fechas de calendario usarán `YYYY-MM-DD`, evitando conversiones UTC que cambien el día. Los importes se guardarán como enteros en centavos para evitar errores de redondeo.
 
-Manifiesto, iconos compatibles con iPhone y service worker para recursos de la aplicación. Estrategia de actualización con aviso y protección del guardado. Validar offline después de la primera carga, reapertura e instalación real en Safari. Una pestaña abierta no prueba persistencia ni instalación.
+Los respaldos serán archivos JSON con versión y fecha de exportación. Antes de importar habrá que validar el archivo y pedir confirmación si se van a reemplazar datos. Una importación fallida no debe borrar lo que ya estaba guardado.
 
-Sin sincronización ni garantía de retención por Safari. Ofrecer respaldo visible y explicar que el almacenamiento local no equivale a copia de seguridad ni cifrado adicional. Publicación HTTPS pendiente; no incluir secretos en el cliente.
+## Instalación y modo sin conexión
 
-## Organización
+Faltan el manifiesto, los iconos y un service worker para los recursos de la app. También necesitamos un flujo de actualización que proteja los registros.
 
-Cada funcionalidad reunirá componentes, tipos, reglas y pruebas en `src/features/<modulo>/`. Componentes compartidos en `src/components`, almacenamiento en `src/lib`. Separar cálculos del renderizado para probar excepciones, sesiones y presupuestos.
+Probaremos la instalación en Safari, la reapertura y el uso sin conexión después de la primera carga. La publicación necesitará HTTPS.
+
+El almacenamiento del navegador no sustituye un respaldo. La interfaz debe explicar cómo exportarlo y qué pasa si se borran los datos locales. No se incluirán datos de uso ni secretos en Git.
+
+## Dónde va cada cosa
+
+Cada módulo tendrá sus componentes, tipos, reglas y pruebas en `src/features/<modulo>/`. Los componentes compartidos irán en `src/components` y el almacenamiento en `src/lib`.
+
+Los cálculos estarán separados de las pantallas para poder probarlos sin depender de la interfaz.

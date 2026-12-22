@@ -1,29 +1,31 @@
-# Producto y decisiones
+# La app
 
-## Confirmado en la conversación
+Mafer 2027 será una PWA pensada para usarse desde el teléfono, con navegación sencilla, tarjetas y resúmenes visuales. La primera versión completa incluirá todos los módulos; los iremos construyendo por partes.
 
-App para iPhone; se elige PWA por sencillez de distribución. Uso personal sin cuenta. Primera versión con todos los módulos; IA posterior. Nombre: Mafer 2027. Diseño organizado como las referencias móviles, con rosa, rojo vino y tipografía editorial.
+## Navegación
 
-El documento «Plan personal 2027» es una referencia de requisitos; sus propuestas no deben convertirse automáticamente en obligaciones o datos confirmados. No guardar el PDF ni datos sensibles en Git.
+La base tiene cinco accesos: **Hoy, Agenda, Hábitos, Metas y Más**.
 
-## Navegación propuesta
+En Más se agruparán los demás módulos, junto con ajustes y respaldos. Podemos ajustar esta distribución conforme probemos las pantallas.
 
-Hoy, Agenda, Hábitos, Metas y Más. Más agrupa proyectos, finanzas, universidad, idiomas, oportunidades, alimentación y departamento; también dará acceso a ajustes y respaldos. La organización puede ajustarse al probarla.
+## Módulos
 
-## Reglas esenciales
+- Hoy: resumen del día y accesos rápidos.
+- Rutinas y agenda: plantillas semanales, eventos y cambios por fecha.
+- Hábitos: registros diarios y seguimiento semanal.
+- Metas: objetivos y tareas relacionadas.
+- Proyectos: etapas, avances e indicadores.
+- Finanzas: presupuestos, movimientos y ahorro.
+- Universidad e idiomas: seguimiento académico y de aprendizaje.
+- Oportunidades: fichas con requisitos, enlaces y fechas.
+- Alimentación y hogar: menú, despensa y organización doméstica.
 
-- Rutinas con vigencia y versiones. Una excepción cambia solo su fecha. El historial conserva lo ocurrido.
-- Hábitos binarios, diarios cuantitativos y semanales flexibles. Pausas fuera del denominador; registros voluntarios conservados.
-- Ejercicio semanal por sesiones en días distintos, sin penalizar descansos.
-- Finanzas: separar despensa y presupuesto personal; diferenciar saldo sin gastar de ahorro transferido.
-- Menú maestro repetible con sustituciones por fecha; universidad con promedio ponderado por créditos.
-- Revisiones semanales e indicadores calculados desde registros reales.
-- IA futura propone; la persona aprueba antes de modificar datos.
+## Cómo deberían funcionar
 
-## Pendientes editables
+Cambiar un día no debe modificar la semana base ni borrar el historial. Las rutinas tendrán versiones y los registros conservarán su fecha. El seguimiento permitirá distintos tipos de registro y pausas, y los resúmenes saldrán de los datos guardados.
 
-Horarios y materias, menú y limpieza, hidratación y lectura, frecuencia de alemán, segundo proyecto, fechas de examen/viaje/visa y convocatorias. Las fechas del PDF de diciembre de 2026 deben revalidarse antes de cargarlas. No inventar plazos ni incorporar mediciones de salud como valores vigentes.
+Los módulos podrán activarse desde ajustes. La configuración y los contenidos se cargarán desde la app; el repositorio solo contendrá código y documentación de desarrollo.
 
-## Fuera de alcance
+## Para después
 
-IA en esta primera entrega, cuentas, sincronización automática, Pomodoro/Focus Mode, métricas de redes sociales, familia y hobbies como obligaciones. Los módulos funcionales completos siguen dentro del alcance de la primera versión, aunque se implementen en entregas sucesivas.
+La IA se añadirá en una versión posterior. Podrá proponer cambios, pero necesitará aprobación antes de guardarlos. Por ahora no se incluyen cuentas, sincronización automática ni temporizadores de concentración.

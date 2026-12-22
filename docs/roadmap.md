@@ -1,24 +1,35 @@
-# Plan de implementación
+# Plan de desarrollo
 
-La primera versión completa incluye todos los módulos. Las etapas organizan el trabajo, no eliminan funcionalidades del alcance.
+Vamos a construir la primera versión por etapas, manteniendo todos los módulos dentro del alcance.
 
-- [x] README, decisiones y estructura inicial.
-- [x] Base React/TypeScript, paleta, pantalla inicial y navegación.
-- [ ] Modelo de datos, almacenamiento local versionado, exportación/importación segura.
-- [ ] Rutina semanal, vigencias, excepciones e historial diario.
-- [ ] Agenda, hábitos y salud, metas y pendientes.
-- [ ] Proyectos, idiomas y oportunidades.
-- [ ] Finanzas, gastos y ahorro real.
-- [ ] Universidad, menú, recetas, despensa y limpieza con activación configurable.
-- [ ] Estadísticas y revisión semanal desde datos registrados.
-- [ ] Manifiesto, iconos, caché offline e instalación en iPhone.
-- [ ] Validación completa y publicación HTTPS.
-- [ ] IA en versión posterior, con autorización explícita de cambios.
+## Listo
 
-## Criterios antes de usar datos reales
+- [x] README y documentación inicial.
+- [x] Base React, TypeScript y Vite.
+- [x] Paleta, pantalla inicial y navegación.
 
-Persistencia tras cerrar y reabrir; exportar e importar sin pérdidas; rechazar respaldos inválidos sin borrar datos; modificar un día sin alterar la plantilla; excluir pausas del cumplimiento; contar sesiones semanales sin duplicar días; separar ahorro transferido y saldo; cálculo ponderado de notas; navegación sin desbordes desde 320 px; uso con VoiceOver y controles accesibles; funcionamiento offline y actualización sin pérdida de registros.
+## Lo que sigue
 
-## Próxima conversación
+- [ ] Definir el modelo de datos y sus versiones.
+- [ ] Añadir almacenamiento local y respaldos.
+- [ ] Implementar plantillas semanales, cambios por fecha e historial.
+- [ ] Construir los formularios y flujos de cada módulo.
+- [ ] Conectar estadísticas con los registros guardados.
+- [ ] Añadir ajustes y activación de módulos.
+- [ ] Preparar manifiesto, iconos y caché para la PWA.
+- [ ] Probar instalación y modo sin conexión en iPhone.
+- [ ] Publicar en HTTPS.
+- [ ] Incorporar IA en una versión posterior.
 
-Confirmar inicio de semana (propuesta: lunes), preferencias de recordatorios y actualizar los pendientes del PDF. Esas respuestas no bloquean la base inicial.
+## Qué vamos a comprobar
+
+- Que los datos sigan ahí al cerrar y abrir la app.
+- Que exportar e importar conserve los registros.
+- Que un respaldo inválido no borre datos.
+- Que editar un día no cambie la plantilla ni el historial.
+- Que los cálculos de cada módulo den resultados correctos.
+- Que las pantallas funcionen desde 320 px, sin desbordamientos.
+- Que la navegación y los formularios sean accesibles con VoiceOver.
+- Que el modo sin conexión y las actualizaciones no provoquen pérdidas.
+
+Las pruebas automatizadas se añadirán junto con esas funciones. La validación en Safari real seguirá siendo necesaria para la instalación y el comportamiento en iPhone.
