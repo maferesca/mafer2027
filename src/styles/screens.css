@@ -1365,3 +1365,6 @@ strong.workout {
   display: list-item;
   border: 0;
 }
+.check-list > li:has(> .workout[open]) {
+  align-items: flex-start;
+}
