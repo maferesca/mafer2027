@@ -3,6 +3,7 @@ import { localDate, weekStart } from "../../lib/data";
 import type { Entry, Field } from "./schema";
 import { specs } from "./schema";
 import { completeEntry, moduleLabels } from "./capture";
+import { semesterKey, semesterNames } from "./university";
 export function EntryEditor({
   initial,
   entries,
@@ -44,7 +45,9 @@ export function EntryEditor({
       (draft.kind === "saving" && f.key === "due") ||
       (draft.kind === "period" && f.key === "to") ||
       f.key === "exercises" ||
-      (draft.kind === "subject" && f.key === "goal") ||
+      (draft.kind === "subject" && f.key === "grade") ||
+      (draft.kind === "subject" && f.key === "goal" && !isNew) ||
+      (draft.kind === "semester" && f.key === "credits") ||
       (draft.kind === "exam" && f.key === "subject") ||
       // La calificación importa al editar; al crear todavía no existe.
       (draft.kind === "exam" && f.key === "weight") ||
@@ -235,6 +238,22 @@ export function EntryEditor({
             ))}
           </div>
         )}
+        {draft.kind === "subject" &&
+          f.key === "semester" &&
+          semesterNames(entries).length > 0 && (
+            <div className="quick-picks">
+              {semesterNames(entries).map((name) => (
+                <button
+                  type="button"
+                  key={name}
+                  aria-pressed={semesterKey(value) === semesterKey(name)}
+                  onClick={() => change(f.key, name)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
         {f.key === "minutes" && (
           <div className="quick-picks">
             {[15, 30, 45, 60].map((n) => (
@@ -322,6 +341,18 @@ export function EntryEditor({
           entry.values.to < entry.values.from
         ) {
           setError("El final no puede ser antes del inicio.");
+          return;
+        }
+        if (
+          entry.kind === "semester" &&
+          entries.some(
+            (x) =>
+              x.kind === "semester" &&
+              x.id !== entry.id &&
+              semesterKey(x.values.title) === semesterKey(entry.values.title),
+          )
+        ) {
+          setError("Ya anotaste el promedio de ese semestre. Edítalo.");
           return;
         }
         if (await onSave(entry)) onCancel();

@@ -132,4 +132,4 @@ Salud tiene cuatro vistas. Marcar una rutina marca también el hábito de ejerci
 
 ## Entregas y calificaciones
 
-Universidad tiene dos vistas. En Entregas, lo pendiente se ordena por fecha; en Hoy salen los exámenes a siete días y las tareas y proyectos a tres. En Materias, cada evaluación puede llevar porcentaje y calificación (0–100). La calificación necesaria supone que lo que falta del curso completa el 100%. El promedio del semestre usa solo las calificaciones finales, ponderadas por créditos.
+Universidad tiene dos vistas. En Entregas, lo pendiente se ordena por fecha; en Hoy salen los exámenes a siete días y las tareas y proyectos a tres. En Materias, cada evaluación puede llevar porcentaje y calificación (0–100). La calificación necesaria supone que lo que falta del curso completa el 100%. El promedio del semestre usa solo las calificaciones finales, ponderadas por créditos. En Historial, un semestre puede llevar su promedio final anotado o calcularse con sus materias; si tiene ambos, cuenta el anotado. El promedio general incluye solo semestres terminados y se pondera por créditos cuando todos los tienen.

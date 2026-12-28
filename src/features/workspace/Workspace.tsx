@@ -25,6 +25,7 @@ import {
 import { toggleWorkout } from "./workouts";
 import {
   DeadlinesPanel,
+  HistoryPanel,
   SubjectsPanel,
   universityViews,
 } from "./UniversityPanels";
@@ -124,6 +125,10 @@ export function Workspace({
         data.entries.filter((e) => e.kind === "language").at(-1)?.values
           .title ?? "";
     }
+    if (kind === "subject")
+      values.semester =
+        data.entries.filter((e) => e.kind === "subject").at(-1)?.values
+          .semester ?? "";
     const project = data.entries.filter((e) => e.kind === "project");
     if (kind === "projectTask" && project.length === 1)
       values.project = project[0].id;
@@ -436,6 +441,14 @@ export function Workspace({
       {finances && view === "bills" && <BillsPanel {...panel} save={save} />}
       {finances && view === "months" && <MonthsPanel {...panel} />}
       {view === "due" && <DeadlinesPanel entries={data.entries} />}
+      {view === "history" && (
+        <HistoryPanel
+          entries={data.entries}
+          busy={busy}
+          onAdd={create}
+          onEdit={(entry) => edit(structuredClone(entry))}
+        />
+      )}
       {view === "subjects" && (
         <SubjectsPanel
           entries={data.entries}
@@ -511,6 +524,15 @@ export function Workspace({
             </button>
             <button disabled={busy} onClick={() => create("budget")}>
               Presupuesto
+            </button>
+          </>
+        ) : view === "history" ? (
+          <>
+            <button disabled={busy} onClick={() => create("semester")}>
+              + Promedio de semestre
+            </button>
+            <button disabled={busy} onClick={() => create("subject")}>
+              + Materia
             </button>
           </>
         ) : module === "languages" ? (
@@ -638,6 +660,7 @@ const pageViews: Record<
   university: {
     due: { name: universityViews.due, kinds: ["exam"] },
     subjects: { name: universityViews.subjects, kinds: ["subject"] },
+    history: { name: universityViews.history, kinds: ["semester"] },
   },
   health: {
     day: { name: healthViews.day, kinds: ["health"] },
@@ -690,6 +713,7 @@ function recordLine(e: Entry, entries: Entry[]): string {
       v.due && deadlineText(e, localDate(), shortDate(v.due)),
       v.grade && `Calificación ${v.grade}`,
     ],
+    semester: [`Promedio ${v.average}`, v.credits && `${v.credits} créditos`],
     subject: [v.semester, v.grade && `Calificación ${v.grade}`],
     menu: [v.meal, v.date ? "" : v.day],
     chore: [v.day],

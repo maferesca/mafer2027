@@ -8,6 +8,11 @@ import {
 } from "../../lib/data.ts";
 import type { Data, Habit } from "../../lib/data.ts";
 import { financeSummary, menuFor, weightedGrade } from "../workspace/schema.ts";
+import {
+  averageText,
+  semesterSummary,
+  universityHistory,
+} from "../workspace/university.ts";
 export function dailyHabits(data: Data, date: string, area?: HabitArea) {
   const habits = data.habits
     .filter((h) => !area || habitArea(h) === area)
@@ -136,9 +141,11 @@ export function areaLine(data: Data, id: string, date: string): string {
   if (id === "university") {
     const subjects = data.entries.filter((e) => e.kind === "subject");
     const semester = subjects.at(-1)?.values.semester;
-    const grade = semester ? weightedGrade(subjects, semester) : null;
+    const grade =
+      (semester ? semesterSummary(data.entries, semester).average : null) ??
+      universityHistory(data.entries).average;
     return grade !== null
-      ? `Promedio ${grade.toFixed(1)}`
+      ? `Promedio ${averageText(grade)}`
       : count(subjects.length, "materia", "materias");
   }
   const { value, target } = areaMetric(

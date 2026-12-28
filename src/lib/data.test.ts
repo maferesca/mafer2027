@@ -1180,3 +1180,61 @@ test("entregas y calificación necesaria", async () => {
   assert.equal(u.deadlineText(list[1], today, "12 feb"), "En 7 días, 12 feb");
   assert.equal(u.deadlineText(list[4], today, "1 feb"), "Fue el 1 feb");
 });
+
+test("el historial combina semestres por materias y promedios anotados", async () => {
+  const u = await import("../features/workspace/university.ts");
+  const { validEntries } = await import("../features/workspace/schema.ts");
+  let n = 0;
+  const subject = (semester: string, credits: string, grade: string) => ({
+    id: `s${n++}`,
+    kind: "subject",
+    values: { title: "x", semester, credits, grade, schedule: "", notes: "" },
+  });
+  const direct = (title: string, average: string, credits = "") => ({
+    id: `d${n++}`,
+    kind: "semester",
+    values: { title, average, credits, notes: "" },
+  });
+  const first = direct("Primer semestre", "90", "40");
+  const list = [
+    subject("Tercer semestre", "8", ""),
+    subject("Tercer semestre", "8", "100"),
+    subject("Segundo semestre", "10", "80"),
+    subject("segundo semestre ", "30", "100"),
+    first,
+  ];
+  assert.equal(validEntries(list), true);
+  assert.equal(validEntries([direct("1", "")]), false);
+  const h = u.universityHistory(list);
+  assert.deepEqual(
+    h.semesters.map((s) => s.name),
+    ["Primer semestre", "Segundo semestre", "Tercer semestre"],
+  );
+  assert.deepEqual(
+    h.semesters.map((s) => [s.average, s.complete]),
+    [
+      [90, true],
+      [95, true],
+      [100, false],
+    ],
+  );
+  // El tercero sigue en curso: (90 × 40 + 95 × 40) / 80.
+  assert.deepEqual([h.average, h.credits, h.weighted], [92.5, 80, true]);
+  // Sin créditos en uno, todos pesan igual.
+  const equal = u.universityHistory([
+    direct("1", "80"),
+    direct("2", "90", "50"),
+  ]);
+  assert.deepEqual([equal.average, equal.weighted], [85, false]);
+  // El promedio anotado manda sobre las materias.
+  const both = u.semesterSummary(
+    [...list, direct("Tercer semestre", "97")],
+    "tercer semestre",
+  );
+  assert.deepEqual([both.average, both.complete, both.credits], [97, true, 16]);
+  assert.equal(u.universityHistory([]).average, null);
+  assert.deepEqual(u.semesterNames([direct("10", "1"), direct("2", "1")]), [
+    "2",
+    "10",
+  ]);
+});

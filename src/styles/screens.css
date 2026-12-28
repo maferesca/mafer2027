@@ -1410,3 +1410,17 @@ strong.workout {
   font-size: 1.4rem;
   line-height: 1;
 }
+.semester-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.semester-head h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.semester-head strong {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}

@@ -2,16 +2,24 @@ import { useState } from "react";
 import { localDate } from "../../lib/data";
 import { shortDate } from "../../lib/format";
 import { daysBetween } from "./finance";
-import { weightedGrade } from "./schema";
 import type { Entry } from "./schema";
 import {
+  averageText,
+  semesterKey,
+  semesterNames,
+  semesterSummary,
+  universityHistory,
   deadlineText,
   gradeSummary,
   gradeText,
   isOpen,
   sortDeadlines,
 } from "./university";
-export const universityViews = { due: "Entregas", subjects: "Materias" };
+export const universityViews = {
+  due: "Entregas",
+  subjects: "Materias",
+  history: "Historial",
+};
 const nameOf = (entries: Entry[], id: string) =>
   entries.find((e) => e.id === id)?.values.title ?? "";
 export function DeadlinesPanel({ entries }: { entries: Entry[] }) {
@@ -103,9 +111,16 @@ export function SubjectsPanel({
   onFinal: (subject: Entry, grade: string) => void;
 }) {
   const subjects = entries.filter((e) => e.kind === "subject");
-  const semesters = [...new Set(subjects.map((e) => e.values.semester))];
+  const semesters = semesterNames(subjects);
   const [choice, setChoice] = useState("");
-  const semester = semesters.includes(choice) ? choice : semesters.at(-1);
+  const semester = semesters.includes(choice)
+    ? choice
+    : // Empieza en el semestre de la última materia agregada.
+      semesters.find(
+        (s) =>
+          semesterKey(s) ===
+          semesterKey(subjects.at(-1)?.values.semester ?? ""),
+      );
   if (!semester)
     return (
       <section className="panel-card">
@@ -115,9 +130,12 @@ export function SubjectsPanel({
         </p>
       </section>
     );
-  const current = subjects.filter((e) => e.values.semester === semester);
-  const graded = current.filter((e) => e.values.grade !== "");
-  const average = weightedGrade(entries, semester);
+  const {
+    subjects: current,
+    graded,
+    average,
+    direct,
+  } = semesterSummary(entries, semester);
   return (
     <>
       <section className="panel-card">
@@ -136,9 +154,13 @@ export function SubjectsPanel({
         ) : (
           <h2>Promedio {semester}</h2>
         )}
-        <p className="big-number">{average?.toFixed(1) ?? "Sin notas"}</p>
+        <p className="big-number">
+          {average === null ? "Sin notas" : averageText(average)}
+        </p>
         <p className="muted">
-          {graded.length} de {current.length} materias con calificación final
+          {direct
+            ? "Promedio final que anotaste en Historial"
+            : `${graded} de ${current.length} materias con calificación final`}
         </p>
       </section>
       {current.map((subject) => {
@@ -234,6 +256,110 @@ export function SubjectsPanel({
           </section>
         );
       })}
+    </>
+  );
+}
+
+export function HistoryPanel({
+  entries,
+  busy,
+  onAdd,
+  onEdit,
+}: {
+  entries: Entry[];
+  busy: boolean;
+  onAdd: (kind: string, preset: Record<string, string>) => void;
+  onEdit: (entry: Entry) => void;
+}) {
+  const h = universityHistory(entries);
+  if (!h.semesters.length)
+    return (
+      <section className="panel-card">
+        <h2>Tu historial</h2>
+        <p className="muted">
+          Anota el promedio final de un semestre, o agrega sus materias con
+          créditos y calificación para que se calcule solo.
+        </p>
+      </section>
+    );
+  return (
+    <>
+      <section className="panel-card">
+        <h2>Promedio general</h2>
+        <p className="big-number">
+          {h.average === null ? "Sin notas" : averageText(h.average)}
+        </p>
+        <p className="muted">
+          {h.closed} {h.closed === 1 ? "semestre" : "semestres"}
+          {h.credits > 0 && ` · ${averageText(h.credits)} créditos`}
+        </p>
+        {h.closed > 1 && !h.weighted && (
+          <p className="muted">
+            Por ahora todos pesan igual. Ponle créditos a cada semestre para que
+            sea exacto.
+          </p>
+        )}
+      </section>
+      {h.semesters.map((s) => (
+        <section className="panel-card subject-card" key={semesterKey(s.name)}>
+          <div className="semester-head">
+            <h2>{s.name}</h2>
+            <strong>{s.average === null ? "—" : averageText(s.average)}</strong>
+          </div>
+          <p className="muted">
+            {[
+              s.direct
+                ? "Promedio final anotado"
+                : s.complete
+                  ? "Calculado con tus materias"
+                  : `En curso, ${s.graded} de ${s.subjects.length} con calificación. Aún no cuenta en el general`,
+              s.credits && `${averageText(s.credits)} créditos`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          {s.subjects.length > 0 && (
+            <ul className="grade-list">
+              {s.subjects.map((e) => (
+                <li key={e.id}>
+                  <button
+                    disabled={busy}
+                    onClick={() => onEdit(e)}
+                    aria-label={`Editar ${e.values.title}`}
+                  >
+                    <span>
+                      {e.values.title}
+                      <small>{e.values.credits} créditos</small>
+                    </span>
+                    <strong>{e.values.grade || "Sin nota"}</strong>
+                    <span className="go" aria-hidden="true">
+                      ›
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="actions">
+            <button
+              disabled={busy}
+              onClick={() => onAdd("subject", { semester: s.name })}
+            >
+              + Materia
+            </button>
+            <button
+              disabled={busy}
+              onClick={() =>
+                s.direct
+                  ? onEdit(s.direct)
+                  : onAdd("semester", { title: s.name })
+              }
+            >
+              {s.direct ? "Editar promedio" : "Anotar promedio"}
+            </button>
+          </div>
+        </section>
+      ))}
     </>
   );
 }
