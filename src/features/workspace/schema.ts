@@ -86,6 +86,40 @@ export const specs: Record<string, Spec> = {
       note,
     ],
   },
+  period: {
+    name: "Periodo",
+    module: "health",
+    fields: [
+      text("title", "Nombre", true),
+      { ...date("from", "Empezó"), required: true },
+      date("to", "Terminó"),
+      note,
+    ],
+  },
+  workout: {
+    name: "Rutina",
+    module: "health",
+    fields: [
+      text("title", "Nombre", true),
+      {
+        key: "exercises",
+        label: "Ejercicios (uno por línea)",
+        type: "textarea",
+      },
+      pick("status", "Estado", ["Activa", "Pausada"]),
+      note,
+    ],
+  },
+  workoutDone: {
+    name: "Rutina hecha",
+    module: "health",
+    fields: [
+      text("title", "Rutina", true),
+      { ...ref("workout", "Rutina", "workout"), required: true },
+      { ...date("date", "Fecha"), required: true },
+      note,
+    ],
+  },
   project: {
     name: "Proyecto",
     module: "projects",
@@ -391,6 +425,8 @@ export function validEntries(value: unknown): value is Entry[] {
       )
         return false;
     }
+    if (e.kind === "period" && e.values.to && e.values.to < e.values.from)
+      return false;
     if (
       e.kind === "event" &&
       e.values.time &&

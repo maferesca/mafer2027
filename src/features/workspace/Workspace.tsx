@@ -16,7 +16,13 @@ import {
   WeekPanel,
   financeViews,
 } from "./FinancePanels";
-import type { FinanceView } from "./FinancePanels";
+import {
+  CyclePanel,
+  MoodsPanel,
+  WorkoutsPanel,
+  healthViews,
+} from "./HealthPanels";
+import { toggleWorkout } from "./workouts";
 import { Habits } from "../habits/Habits";
 import { isHabitArea, waterHabit } from "../habits/areas";
 import { amountStep } from "../dashboard/metrics";
@@ -42,18 +48,23 @@ export function Workspace({
   data,
   busy,
   commit,
-  initialView = "week",
+  initialView,
 }: {
   module: string;
-  initialView?: FinanceView;
+  initialView?: string;
   data: Data;
   busy: boolean;
   commit: (data: Data) => Promise<boolean>;
 }) {
-  const [view, setView] = useState<FinanceView>(initialView);
+  const views = pageViews[module];
+  const first = views ? Object.keys(views)[0] : "";
+  const [view, setView] = useState(initialView ?? first);
+  // La primera pestaña es la principal de cada página.
+  const main = view === first;
+  const health = module === "health";
   const finances = module === "finances";
-  const kinds = finances
-    ? financeKinds[view]
+  const kinds = views
+    ? views[view].kinds
     : Object.keys(specs).filter((k) => specs[k].module === module);
   const [draft, setDraft] = useState<Entry | null>(null);
   const [error, setError] = useState("");
@@ -367,14 +378,17 @@ export function Workspace({
       {!calendar && (
         <h1 className="shared-area-title">{moduleNames[module]}</h1>
       )}
-      {finances && (
-        <div className="segmented" aria-label="Vista de finanzas">
-          {Object.entries(financeViews).map(([id, name]) => (
+      {views && (
+        <div
+          className="segmented"
+          aria-label={`Vista de ${moduleNames[module]}`}
+        >
+          {Object.entries(views).map(([id, { name }]) => (
             <button
               key={id}
               aria-pressed={view === id}
               onClick={() => {
-                setView(id as FinanceView);
+                setView(id);
                 setDate(localDate());
                 setDraft(null);
                 setFilter("all");
@@ -387,11 +401,11 @@ export function Workspace({
           ))}
         </div>
       )}
-      {finances && (view === "bills" || view === "months") && (
+      {["bills", "months", "cycle", "moods"].includes(view) && (
         <MonthNav date={date} onChange={setDate} />
       )}
-      {(finances
-        ? view === "week"
+      {(views
+        ? main || view === "workouts"
         : ["food", "home", "calendar", "languages", "health"].includes(
             module,
           )) && (
@@ -418,15 +432,27 @@ export function Workspace({
       {finances && view === "months" && <MonthsPanel {...panel} />}
       {module === "university" && <UniversityPanel entries={data.entries} />}
       {module === "languages" && <LanguagesPanel {...panel} />}
-      {module === "health" && (
-        <HealthPanel {...panel} save={save} water={water()} />
+      {view === "workouts" && (
+        <WorkoutsPanel
+          {...panel}
+          onToggle={(workout) =>
+            void persist(toggleWorkout(data, workout, date, localDate()))
+          }
+        />
       )}
+      {view === "cycle" && (
+        <CyclePanel {...panel} save={save} onDate={setDate} />
+      )}
+      {view === "moods" && (
+        <MoodsPanel {...panel} save={save} onDate={setDate} />
+      )}
+      {health && main && <HealthPanel {...panel} save={save} water={water()} />}
       {module === "projects" && <ProjectsPanel entries={data.entries} />}
       {module === "food" && (
         <FoodPanel {...panel} onShopping={() => void shopping()} />
       )}
       {module === "home" && <HomePanel {...panel} save={save} />}
-      {isHabitArea(module) && (!finances || view === "week") && (
+      {isHabitArea(module) && main && (
         <Habits
           data={data}
           busy={busy}
@@ -445,7 +471,7 @@ export function Workspace({
           <button disabled={busy} onClick={() => create("bill")}>
             + Pago fijo
           </button>
-        ) : finances && view === "months" ? null : finances ? (
+        ) : ["months", "cycle", "moods"].includes(view) ? null : finances ? (
           <>
             <button
               disabled={busy}
@@ -496,7 +522,7 @@ export function Workspace({
         />
       )}
       {error && <p role="alert">{error}</p>}
-      {entries.length > 0 && !calendar && view !== "months" && (
+      {entries.length > 0 && !calendar && (
         <div className="section-heading">
           <h2>Registros</h2>
           {kinds.length > 1 && (
@@ -519,7 +545,7 @@ export function Workspace({
           )}
         </div>
       )}
-      {!shown.length && !calendar && (!finances || view === "week") && (
+      {!shown.length && !calendar && main && (
         <p className="muted">Aún no hay registros.</p>
       )}
       {calendar && shown.some((e) => week.includes(e.values.date)) && (
@@ -574,11 +600,23 @@ export function Workspace({
     </section>
   );
 }
-const financeKinds: Record<FinanceView, string[]> = {
-  week: ["movement", "budget"],
-  pots: ["saving"],
-  bills: ["bill"],
-  months: [],
+/** Pestañas de una página y los registros que muestra cada una. */
+const pageViews: Record<
+  string,
+  Record<string, { name: string; kinds: string[] }>
+> = {
+  finances: {
+    week: { name: financeViews.week, kinds: ["movement", "budget"] },
+    pots: { name: financeViews.pots, kinds: ["saving"] },
+    bills: { name: financeViews.bills, kinds: ["bill"] },
+    months: { name: financeViews.months, kinds: [] },
+  },
+  health: {
+    day: { name: healthViews.day, kinds: ["health"] },
+    workouts: { name: healthViews.workouts, kinds: ["workout"] },
+    cycle: { name: healthViews.cycle, kinds: ["period"] },
+    moods: { name: healthViews.moods, kinds: [] },
+  },
 };
 /** Al repetir un gasto no se paga dos veces el mismo pago fijo. */
 function repeatable(e: Entry, date: string) {
@@ -612,6 +650,10 @@ function recordLine(e: Entry): string {
     health: [`${v.value} ${v.unit}`],
     event: [v.time, v.place],
     saving: [money(Math.round(Number(v.target) * 100)), v.status],
+    period: [
+      `${shortDate(v.from)} – ${v.to ? shortDate(v.to) : "sin final anotado"}`,
+    ],
+    workout: [v.status],
     bill: [money(Math.round(Number(v.amount) * 100)), v.every, v.status],
     subject: [v.semester, v.grade && `Calificación ${v.grade}`],
     menu: [v.meal, v.date ? "" : v.day],
@@ -624,7 +666,7 @@ function recordLine(e: Entry): string {
   const day = v.date || v.due || v.week || v.from;
   return [
     ...(parts[e.kind] ?? [specs[e.kind].name]),
-    e.kind !== "event" && day ? shortDate(day) : "",
+    !["event", "period"].includes(e.kind) && day ? shortDate(day) : "",
   ]
     .filter(Boolean)
     .join(" · ");

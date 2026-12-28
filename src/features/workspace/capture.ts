@@ -18,6 +18,7 @@ export function completeEntry(entry: Entry, entries: Entry[]): Entry {
           ? values.category
           : (entries.find((e) => e.id === values.pot)?.values.title ??
             values.type);
+    if (entry.kind === "period") values.title = "Periodo";
     if (entry.kind === "budget") values.title = `Semana del ${values.week}`;
     if (entry.kind === "moduleSetting")
       values.title = moduleLabels[values.module] ?? values.module;

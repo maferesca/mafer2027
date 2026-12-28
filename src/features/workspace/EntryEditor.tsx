@@ -25,6 +25,7 @@ export function EntryEditor({
     "budget",
     "moduleSetting",
     "choreDone",
+    "period",
   ].includes(draft.kind);
   function change(key: string, value: string) {
     const values = { ...draft.values, [key]: value };
@@ -40,7 +41,9 @@ export function EntryEditor({
     return (
       f.required ||
       ["date", "time", "recipe", "day", "meal", "pot"].includes(f.key) ||
-      (draft.kind === "saving" && f.key === "due")
+      (draft.kind === "saving" && f.key === "due") ||
+      (draft.kind === "period" && f.key === "to") ||
+      f.key === "exercises"
     );
   }
   const fields = spec.fields.filter(
@@ -53,7 +56,7 @@ export function EntryEditor({
       ) &&
       !(
         f.key === "status" &&
-        ["saving", "bill"].includes(draft.kind) &&
+        ["saving", "bill", "workout"].includes(draft.kind) &&
         isNew
       ) &&
       !(
@@ -303,6 +306,14 @@ export function EntryEditor({
           Number(entry.values.ideal) < Number(entry.values.minimum)
         ) {
           setError("El ahorro ideal no puede ser menor al mínimo.");
+          return;
+        }
+        if (
+          entry.kind === "period" &&
+          entry.values.to &&
+          entry.values.to < entry.values.from
+        ) {
+          setError("El final no puede ser antes del inicio.");
           return;
         }
         if (await onSave(entry)) onCancel();

@@ -132,7 +132,7 @@ export function LanguagesPanel({
     </section>
   );
 }
-const moods = ["Mal", "Baja", "Normal", "Bien", "Genial"];
+export const moods = ["Mal", "Baja", "Normal", "Bien", "Genial"];
 const mouths = [
   "M14 28c4-5 8-5 12 0",
   "M14 27c4-3 8-3 12 0",
@@ -140,6 +140,50 @@ const mouths = [
   "M14 24c4 4 8 4 12 0",
   "M12 23c4 8 12 8 16 0z",
 ];
+export function Face({ mood }: { mood: number }) {
+  return (
+    <svg className="face-art" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="18" className={`face face-${mood}`} />
+      <circle cx="14" cy="16" r="2" />
+      <circle cx="26" cy="16" r="2" />
+      <path
+        d={mouths[mood]}
+        fill={mood === 4 ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+export function MoodCard({
+  title,
+  entries,
+  date,
+  busy,
+  save,
+}: Props & { title: string }) {
+  const mood = healthValue(entries, "mood", date);
+  return (
+    <section className="panel-card mood-card">
+      <h2>{title}</h2>
+      <div className="moods">
+        {moods.map((name, i) => (
+          <button
+            key={name}
+            aria-pressed={mood === i + 1}
+            disabled={busy || date > localDate()}
+            onClick={() => save(putHealth(entries, "mood", date, i + 1))}
+          >
+            <Face mood={i} />
+            {name}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
 /** Agua del día: el hábito si existe, o un registro de salud si no. */
 export interface Water {
   value: number;
@@ -169,7 +213,6 @@ export function HealthPanel({
     put: (value) => put("water", value),
   };
   const sleep = healthValue(entries, "sleep", date);
-  const mood = healthValue(entries, "mood", date);
   const locked = busy || date > localDate();
   const put = (tracker: Tracker, value: number) =>
     save(putHealth(entries, tracker, date, value));
@@ -252,34 +295,13 @@ export function HealthPanel({
           </button>
         </div>
       </section>
-      <section className="panel-card mood-card">
-        <h2>¿Cómo te sientes?</h2>
-        <div className="moods">
-          {moods.map((name, i) => (
-            <button
-              key={name}
-              aria-pressed={mood === i + 1}
-              disabled={locked}
-              onClick={() => put("mood", i + 1)}
-            >
-              <svg viewBox="0 0 40 40" aria-hidden="true">
-                <circle cx="20" cy="20" r="18" className={`face face-${i}`} />
-                <circle cx="14" cy="16" r="2" />
-                <circle cx="26" cy="16" r="2" />
-                <path
-                  d={mouths[i]}
-                  fill={i === 4 ? "currentColor" : "none"}
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              {name}
-            </button>
-          ))}
-        </div>
-      </section>
+      <MoodCard
+        title="¿Cómo te sientes?"
+        entries={entries}
+        date={date}
+        busy={busy}
+        save={save}
+      />
     </div>
   );
 }

@@ -43,6 +43,15 @@ export function guessArea(name: string): HabitArea {
 /** Los hábitos sin página elegida usan la sugerida. */
 export const habitArea = (habit: Habit): HabitArea =>
   habit.area ?? guessArea(habit.name);
+/** El hábito que se marca solo al hacer una rutina de ejercicio. */
+export const exerciseHabit = (data: Data, date: string) =>
+  data.habits.find(
+    (h) =>
+      h.kind !== "amount" &&
+      h.from <= date &&
+      habitArea(h) === "health" &&
+      /\b(ejercicio|entren|gym\b|gimnasio)/.test(plain(h.name)),
+  );
 /** El hábito de cantidad de agua que comparte el vaso de Salud. */
 export const waterHabit = (data: Data, date: string) =>
   data.habits.find(

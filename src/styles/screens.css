@@ -1204,3 +1204,164 @@
 .pot .big-number {
   font-size: 2rem;
 }
+/* Ejercicio, ciclo y ánimo del mes */
+.face-art {
+  color: #42212f;
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  margin: 16px 0 8px;
+  text-align: center;
+}
+.month-grid > small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.workspace-panel .month-grid button {
+  min-width: 0;
+  min-height: 42px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.workspace-panel .month-grid .today-cell {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.month-grid .mood-day span {
+  font-size: 12px;
+}
+.month-grid .mood-day svg,
+.month-grid .mood-day i {
+  display: block;
+  width: 28px;
+  height: 28px;
+  margin: 2px auto 3px;
+}
+.month-grid .mood-day i {
+  border: 1.5px dashed var(--line);
+  border-radius: 50%;
+}
+.workspace-panel .month-grid .period-day,
+.cycle-key .period-day::before {
+  background: #c22f58;
+  color: #fff;
+}
+.workspace-panel .month-grid .expected-day,
+.cycle-key .expected-day::before {
+  border: 2px dashed var(--rose);
+}
+.workspace-panel .month-grid button[aria-pressed="true"] {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 0;
+}
+.cycle-key {
+  display: flex;
+  gap: 18px;
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.cycle-key span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cycle-key span::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border-radius: 6px;
+}
+.mood-count {
+  display: flex;
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+  text-align: center;
+}
+.mood-count li {
+  flex: 1;
+  min-width: 0;
+}
+.mood-count svg {
+  display: block;
+  width: 24px;
+  margin: 0 auto 2px;
+}
+.mood-count strong,
+.mood-count small {
+  display: block;
+  line-height: 1.3;
+}
+.mood-count small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.workout-week {
+  display: flex;
+  gap: 4px;
+  margin: 14px 0;
+}
+.workout-week > div {
+  flex: 1;
+  text-align: center;
+}
+.workout-week small {
+  color: var(--muted);
+}
+.workout-week span {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  margin: 4px auto 0;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+}
+.workout-week .active span {
+  border-color: var(--fill);
+  background: var(--fill);
+  color: #fff;
+}
+.workout-week .icon {
+  width: 18px;
+}
+.workout {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+strong.workout {
+  font-weight: 500;
+}
+.workout summary {
+  padding: 8px 0;
+  line-height: 1.35;
+}
+.workout summary small {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.workout summary strong {
+  font-weight: 500;
+}
+.workout ol {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+.check-list .workout li {
+  display: list-item;
+  border: 0;
+}

@@ -1009,3 +1009,68 @@ test("frascos, pagos fijos y meses se calculan sin tocar registros anteriores", 
   const past = f.compareMonths(spending, "2027-02-01", "2027-03-10");
   assert.equal(past.before, 60000);
 });
+
+test("el ciclo se estima con los registros y se detiene si faltan", async () => {
+  const c = await import("../features/workspace/cycle.ts");
+  const { validEntries } = await import("../features/workspace/schema.ts");
+  let list: Data["entries"] = [];
+  assert.equal(c.cycleSummary(list, "2027-01-10").next, null);
+  list = c.endPeriod(c.startPeriod(list, "2027-01-04"), "2027-01-07");
+  let s = c.cycleSummary(list, "2027-01-10");
+  assert.deepEqual([s.day, s.learned, s.next?.date], [7, false, "2027-02-01"]);
+  assert.deepEqual([s.next?.from, s.next?.to], ["2027-01-30", "2027-02-03"]);
+  list = c.startPeriod(list, "2027-02-03");
+  s = c.cycleSummary(list, "2027-02-04");
+  assert.deepEqual(
+    [s.cycle, s.learned, s.next?.date],
+    [30, true, "2027-03-05"],
+  );
+  assert.equal(s.current?.to, "2027-02-04");
+  // Un inicio anterior cercano corrige el periodo en vez de duplicarlo.
+  list = c.startPeriod(list, "2027-02-02");
+  assert.equal(c.periodsOf(list).length, 2);
+  assert.equal(c.periodsOf(list)[1].values.from, "2027-02-02");
+  assert.equal(c.endable(list, "2027-02-20"), null);
+  // Sin registros por mucho tiempo ya no se inventa una fecha.
+  assert.equal(c.cycleSummary(list, "2027-05-01").next, null);
+  assert.equal(validEntries(list), true);
+  const bad = { ...list[0], values: { ...list[0].values, to: "2027-01-01" } };
+  assert.equal(validEntries([bad]), false);
+  assert.equal(c.monthGrid("2027-02").filter(Boolean).length, 28);
+  assert.equal(c.monthGrid("2027-05").indexOf("2027-05-01"), 5);
+});
+test("marcar una rutina marca una sola vez el hábito de ejercicio", async () => {
+  const { toggleWorkout } = await import("../features/workspace/workouts.ts");
+  const workout = (id: string) => ({
+    id,
+    kind: "workout",
+    values: { title: id, exercises: "", status: "Activa", notes: "" },
+  });
+  const day = "2027-01-05";
+  const value = (d: Data) =>
+    d.habitRecords.find((r) => r.date === day)?.value ?? 0;
+  let data: Data = {
+    ...emptyData(),
+    entries: [workout("pierna"), workout("yoga")],
+    habits: [
+      {
+        id: "h",
+        name: "Hacer ejercicio",
+        kind: "sessions",
+        target: 3,
+        unit: "sesiones",
+        from: "2027-01-01",
+      },
+    ],
+  };
+  const tap = (i: number) =>
+    (data = toggleWorkout(data, data.entries[i], day, day));
+  tap(0);
+  tap(1);
+  assert.deepEqual([data.entries.length, value(data)], [4, 1]);
+  tap(0);
+  assert.equal(value(data), 1);
+  tap(1);
+  assert.deepEqual([data.entries.length, value(data)], [2, 0]);
+  assert.deepEqual(parseBackup(backupText(data)), data);
+});

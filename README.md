@@ -125,3 +125,7 @@ El tablero de visión guarda hasta 24 fotos y frases. Las fotos se reducen en el
 Finanzas tiene cuatro vistas. En Frascos, cada ahorro o retiro puede ligarse a una meta de dinero; el ritmo usa las últimas cuatro semanas. En Pagos, marcar un pago crea su gasto con la fecha de hoy y desmarcarlo lo borra; los atrasados y los que tocan en tres días aparecen en Hoy mientras la app está abierta (no hay notificaciones del teléfono). Un pago sin marcar se considera saltado si ya se pagó uno posterior. En Meses, el mes en curso se compara con los mismos días del anterior.
 
 Los campos `pot`, `bill` y `billDate` de un movimiento son opcionales, así que los registros y respaldos anteriores siguen siendo válidos.
+
+## Ejercicio, ciclo y ánimo
+
+Salud tiene cuatro vistas. Marcar una rutina marca también el hábito de ejercicio, si existe. El ciclo usa el promedio de los últimos seis ciclos de 15 a 60 días (28 mientras no hay historial) y deja de estimar tras 30 días de retraso; es solo una estimación y no sirve como método anticonceptivo. No se muestra en Hoy. El ánimo del mes usa los mismos registros que la vista Día.
