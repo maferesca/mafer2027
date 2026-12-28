@@ -7,6 +7,7 @@ import type { Data, Stored } from "../lib/data";
 import { LifeAreas } from "../features/dashboard/Dashboard";
 import { Today } from "../features/dashboard/Today";
 import { Icon } from "../components/Icon";
+import { PageSky } from "../components/PageSky";
 import { useScene } from "../lib/scene";
 import { Routines } from "../features/routines/Routines";
 import { Habits } from "../features/habits/Habits";
@@ -18,7 +19,6 @@ const tabs = ["Hoy", "Agenda", "Hábitos", "Metas", "Ámbitos"] as const;
 type Tab = (typeof tabs)[number];
 const icons = ["home", "calendar", "flower", "flag", "grid"] as const;
 export function App() {
-  const [selectedArea, setSelectedArea] = useState("learning");
   const [tab, setTab] = useState<Tab>("Hoy");
   const [section, setSection] = useState<string | null>(null);
   const [stored, setStored] = useState<Stored | null>(null);
@@ -82,7 +82,10 @@ export function App() {
     }
   }
   return (
-    <div className={onBeach ? "app-shell on-beach" : "app-shell"}>
+    <div
+      className={`app-shell ${onBeach ? "on-beach" : section ? "on-page deep" : "on-page"}`}
+    >
+      {!onBeach && <PageSky />}
       <header className="brand">
         <a
           href="#main"
@@ -172,16 +175,12 @@ export function App() {
             scene={scene}
           />
         ) : tab === "Ámbitos" ? (
-          <LifeAreas
-            data={stored.data}
-            date={date}
-            setDate={setDate}
-            open={open}
-            selected={selectedArea}
-            setSelected={setSelectedArea}
-          />
+          <LifeAreas data={stored.data} open={open} />
         ) : tab === "Agenda" ? (
           <>
+            <h1>
+              Mi <em>agenda</em>
+            </h1>
             <div className="segmented" aria-label="Vista de agenda">
               <button
                 aria-pressed={agendaView === "routine"}

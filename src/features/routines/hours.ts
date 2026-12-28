@@ -26,3 +26,14 @@ export function hourlyRows(blocks: Block[], step: 30 | 60) {
     },
   );
 }
+/** Une las horas vacías seguidas en una sola fila, de `time` a `end`. */
+export function compactRows(rows: ReturnType<typeof hourlyRows>) {
+  const result: ((typeof rows)[number] & { end: string })[] = [];
+  rows.forEach((row, i) => {
+    const last = result.at(-1);
+    const end = rows[i + 1]?.blocks[0]?.time ?? rows[i + 1]?.time ?? row.time;
+    if (last && !last.blocks.length && !row.blocks.length) last.end = end;
+    else result.push({ ...row, end });
+  });
+  return result;
+}

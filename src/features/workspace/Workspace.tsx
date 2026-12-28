@@ -2,12 +2,20 @@ import { EntryEditor } from "./EntryEditor";
 import { useState } from "react";
 import { localDate, validateData, weekStart } from "../../lib/data";
 import type { Data } from "../../lib/data";
-import { specs, financeSummary, weightedGrade, menuFor } from "./schema";
+import { specs, menuFor } from "./schema";
+import { DateStrip } from "../../components/DateStrip";
+import { Icon } from "../../components/Icon";
+import { money, shortDate } from "../../lib/format";
+import {
+  FinancePanel,
+  FoodPanel,
+  HealthPanel,
+  HomePanel,
+  LanguagesPanel,
+  ProjectsPanel,
+  UniversityPanel,
+} from "./Panels";
 import type { Entry } from "./schema";
-const money = (n: number) =>
-  new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(
-    n / 100,
-  );
 export function Workspace({
   module,
   data,
@@ -25,20 +33,20 @@ export function Workspace({
   const [date, setDate] = useState(localDate());
   const [semester, setSemester] = useState("");
   const [filter, setFilter] = useState("all");
+  const [limit, setLimit] = useState(10);
   const entries = data.entries.filter((e) => specs[e.kind].module === module);
   const moduleNames: Record<string, string> = {
-    health: "Registros de salud",
-    settings: "Ajustes de módulos",
+    health: "Salud",
+    settings: "Activar ámbitos",
     projects: "Proyectos",
     finances: "Finanzas",
     university: "Universidad",
     languages: "Idiomas",
     opportunities: "Oportunidades",
     food: "Alimentación",
-    home: "Mi departamento",
+    home: "Hogar",
     calendar: "Eventos",
   };
-  const summary = financeSummary(data.entries, weekStart(date));
   function create(kind: string, preset: Record<string, string> = {}) {
     const values: Record<string, string> = {};
     for (const f of specs[kind].fields)
@@ -120,237 +128,84 @@ export function Workspace({
       ],
     });
   }
+  function copyBudget() {
+    const week = weekStart(date);
+    const previous = data.entries
+      .filter((e) => e.kind === "budget" && e.values.week < week)
+      .sort((a, b) => b.values.week.localeCompare(a.values.week))[0];
+    if (!previous) {
+      setError("Crea primero un presupuesto semanal.");
+      return;
+    }
+    save([
+      ...data.entries,
+      {
+        ...previous,
+        id: crypto.randomUUID(),
+        values: { ...previous.values, week },
+      },
+    ]);
+  }
+  const save = (next: Entry[]) => {
+    setError("");
+    void persist({ ...data, entries: next });
+  };
+  const edit = (entry: Entry) => {
+    setDraft(entry);
+    setError("");
+    requestAnimationFrame(() =>
+      document
+        .querySelector(".guided-form")
+        ?.scrollIntoView({ block: "start" }),
+    );
+  };
+  function remove(entry: Entry) {
+    const linked = data.entries.some((x) =>
+      specs[x.kind].fields.some((f) => f.ref && x.values[f.key] === entry.id),
+    );
+    if (linked) {
+      setError(
+        "Este registro tiene elementos vinculados. Edita o elimina esos vínculos antes de borrarlo.",
+      );
+      return;
+    }
+    if (window.confirm("¿Eliminar este registro?"))
+      save(data.entries.filter((x) => x.id !== entry.id));
+  }
+  const panel = { entries: data.entries, date, busy };
+  const when = (e: Entry) =>
+    e.values.date || e.values.week || e.values.due || e.values.from || "";
+  const shown = entries
+    .filter(
+      (e) =>
+        (filter === "all" || e.kind === filter) &&
+        (module !== "calendar" || e.values.date === date),
+    )
+    .reverse()
+    .sort((a, b) =>
+      module === "calendar"
+        ? a.values.time.localeCompare(b.values.time)
+        : when(b).localeCompare(when(a)),
+    );
   return (
     <section className="workspace-panel">
-      <p className="eyebrow">TU ESPACIO</p>
-      <h1 className="shared-area-title">{moduleNames[module]}</h1>
-      {["finances", "food", "home", "calendar", "languages"].includes(
+      {module !== "calendar" && (
+        <h1 className="shared-area-title">{moduleNames[module]}</h1>
+      )}
+      {["finances", "food", "home", "calendar", "languages", "health"].includes(
         module,
-      ) && (
-        <label>
-          Fecha de consulta
-          <input
-            type="date"
-            required
-            value={date}
-            onChange={(e) => {
-              if (e.target.value) setDate(e.target.value);
-            }}
-          />
-        </label>
-      )}
+      ) && <DateStrip date={date} onChange={setDate} />}
       {module === "finances" && (
-        <section className="summary-card">
-          <h2>Semana del {weekStart(date)}</h2>
-          {!summary.hasBudget && (
-            <button
-              disabled={busy}
-              onClick={() => {
-                const previous = data.entries
-                  .filter(
-                    (e) =>
-                      e.kind === "budget" && e.values.week < weekStart(date),
-                  )
-                  .sort((a, b) =>
-                    b.values.week.localeCompare(a.values.week),
-                  )[0];
-                if (!previous) {
-                  setError("Crea primero un presupuesto semanal.");
-                  return;
-                }
-                void persist({
-                  ...data,
-                  entries: [
-                    ...data.entries,
-                    {
-                      ...previous,
-                      id: crypto.randomUUID(),
-                      values: { ...previous.values, week: weekStart(date) },
-                    },
-                  ],
-                });
-              }}
-            >
-              Copiar presupuesto anterior
-            </button>
-          )}
-          <p>
-            Disponible planificado personal:{" "}
-            <strong>{money(summary.personal)}</strong>
-          </p>
-          <p>
-            Disponible planificado despensa:{" "}
-            <strong>{money(summary.grocery)}</strong>
-          </p>
-          <p>
-            Gastos: {money(summary.expenses)} · Ahorro neto transferido:{" "}
-            {money(summary.saving)}
-          </p>
-          <p>
-            Meta mínima: {money(summary.minimum)} · ideal:{" "}
-            {money(summary.ideal)}
-          </p>
-          <details className="inline-help">
-            <summary>Cómo funciona</summary>
-            <p className="status-note">
-              {summary.hasBudget
-                ? "El presupuesto es una planificación, no un ingreso recibido."
-                : "Sin presupuesto para esta semana: el disponible solo refleja movimientos registrados."}{" "}
-              El saldo no gastado no se cuenta como ahorro. Los retiros restan
-              al ahorro transferido de la semana.
-            </p>
-          </details>
-        </section>
+        <FinancePanel {...panel} onCopyBudget={copyBudget} />
       )}
-      {module === "university" && (
-        <section className="summary-card">
-          <label>
-            Semestre para promedio
-            <select
-              value={semester}
-              onChange={(e) => setSemester(e.target.value)}
-            >
-              <option value="">Selecciona</option>
-              {[...new Set(entries.map((e) => e.values.semester))].map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
-          </label>
-          <p>
-            Promedio ponderado:{" "}
-            {semester
-              ? (weightedGrade(entries, semester)?.toFixed(2) ??
-                "Sin calificaciones")
-              : "—"}
-          </p>
-          <p className="status-note">
-            Se pondera por créditos. Las materias sin nota se excluyen; una nota
-            de cero sí cuenta.
-          </p>
-        </section>
-      )}
-      {module === "languages" && (
-        <section className="summary-card">
-          <h2>Semana del {weekStart(date)}</h2>
-          {[...new Set(entries.map((e) => e.values.title))].map((name) => (
-            <p key={name}>
-              {name}:{" "}
-              {entries
-                .filter(
-                  (e) =>
-                    e.values.title === name &&
-                    weekStart(e.values.date) === weekStart(date),
-                )
-                .reduce((s, e) => s + Number(e.values.minutes), 0)}{" "}
-              min
-            </p>
-          ))}
-          <p className="status-note">
-            Estas sesiones son un registro de aprendizaje independiente de los
-            hábitos; no se suman dos veces automáticamente.
-          </p>
-        </section>
-      )}
-      {module === "projects" && (
-        <section className="summary-card">
-          <h2>Avances</h2>
-          {entries
-            .filter((e) => e.kind === "project")
-            .map((p) => {
-              const tasks = entries.filter(
-                (t) => t.kind === "projectTask" && t.values.project === p.id,
-              );
-              return (
-                <p key={p.id}>
-                  {p.values.title}:{" "}
-                  {tasks.filter((t) => t.values.status === "Hecho").length} /{" "}
-                  {tasks.length} actividades · {p.values.users || 0} usuarios
-                  validados
-                </p>
-              );
-            })}
-        </section>
-      )}
+      {module === "university" && <UniversityPanel entries={data.entries} />}
+      {module === "languages" && <LanguagesPanel {...panel} />}
+      {module === "health" && <HealthPanel {...panel} save={save} />}
+      {module === "projects" && <ProjectsPanel entries={data.entries} />}
       {module === "food" && (
-        <section className="summary-card">
-          <h2>Menú del {date}</h2>
-          {menuFor(entries, date).map((e) => (
-            <p key={e.id}>
-              {e.values.meal}: {e.values.title}
-            </p>
-          ))}
-          <details className="inline-help">
-            <summary>Cómo funciona</summary>
-            <p className="status-note">
-              Un menú con fecha sustituye solo esa comida ese día. Sin fecha se
-              repite cada semana. Las cantidades de ingredientes se conservan
-              como las escribiste.
-            </p>
-          </details>
-          <button disabled={busy} onClick={() => void shopping()}>
-            Generar despensa para 7 días
-          </button>
-        </section>
+        <FoodPanel {...panel} onShopping={() => void shopping()} />
       )}
-      {module === "home" && (
-        <section className="summary-card">
-          <h2>Hoy en casa</h2>
-          {entries
-            .filter(
-              (e) =>
-                e.kind === "chore" &&
-                (e.values.day === "Diario" ||
-                  e.values.day ===
-                    [
-                      "Domingo",
-                      "Lunes",
-                      "Martes",
-                      "Miércoles",
-                      "Jueves",
-                      "Viernes",
-                      "Sábado",
-                    ][new Date(`${date}T12:00:00`).getDay()]),
-            )
-            .map((e) => {
-              const done = entries.find(
-                (d) =>
-                  d.kind === "choreDone" &&
-                  d.values.chore === e.id &&
-                  d.values.date === date,
-              );
-              return (
-                <p key={e.id}>
-                  {e.values.title}{" "}
-                  <button
-                    disabled={busy}
-                    onClick={() =>
-                      void persist({
-                        ...data,
-                        entries: done
-                          ? data.entries.filter((x) => x.id !== done.id)
-                          : [
-                              ...data.entries,
-                              {
-                                id: crypto.randomUUID(),
-                                kind: "choreDone",
-                                values: {
-                                  title: e.values.title,
-                                  chore: e.id,
-                                  date,
-                                  notes: "",
-                                },
-                              },
-                            ],
-                      })
-                    }
-                  >
-                    {done ? "Desmarcar" : "Marcar hecha"}
-                  </button>
-                </p>
-              );
-            })}
-        </section>
-      )}
+      {module === "home" && <HomePanel {...panel} save={save} />}
       <div className="capture-shortcuts">
         {module === "finances" ? (
           <>
@@ -358,21 +213,21 @@ export function Workspace({
               disabled={busy}
               onClick={() => create("movement", { type: "Gasto" })}
             >
-              <span aria-hidden="true">−</span>Registrar gasto
+              − Gasto
             </button>
             <button
               disabled={busy}
               onClick={() => create("movement", { type: "Ahorro transferido" })}
             >
-              <span aria-hidden="true">+</span>Apartar ahorro
+              + Ahorro
             </button>
             <button disabled={busy} onClick={() => create("budget")}>
-              Presupuesto semanal
+              Presupuesto
             </button>
           </>
         ) : module === "languages" ? (
           <button disabled={busy} onClick={() => create("language")}>
-            + Registrar sesión
+            + Sesión
           </button>
         ) : (
           kinds
@@ -403,35 +258,72 @@ export function Workspace({
         />
       )}
       {error && <p role="alert">{error}</p>}
-      <label>
-        Mostrar registros
-        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="all">Todos</option>
-          {kinds.map((k) => (
-            <option value={k} key={k}>
-              {specs[k].name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {!entries.length && (
-        <p className="status-note">
-          Aún no hay registros. Añade el primero cuando quieras.
+      {entries.length > 0 && module !== "calendar" && (
+        <div className="section-heading">
+          <h2>Registros</h2>
+          {kinds.length > 1 && (
+            <select
+              className="record-filter"
+              aria-label="Mostrar registros"
+              value={filter}
+              onChange={(e) => {
+                setFilter(e.target.value);
+                setLimit(10);
+              }}
+            >
+              <option value="all">Todos</option>
+              {kinds.map((k) => (
+                <option value={k} key={k}>
+                  {specs[k].name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
+      {!shown.length && (
+        <p className="muted">
+          {module === "calendar"
+            ? "Sin eventos este día."
+            : "Aún no hay registros."}
         </p>
       )}
-      <div className="plan-list">
-        {entries
-          .filter(
-            (e) =>
-              (filter === "all" || e.kind === filter) &&
-              (module !== "calendar" || e.values.date === date),
-          )
-          .map((e) => (
-            <article className="plan-card" key={e.id}>
-              <span className="tag">{specs[e.kind].name}</span>
-              <h2>{e.values.title}</h2>
-              <details className="entry-details">
-                <summary>Detalles</summary>
+      <div className="records">
+        {shown.slice(0, limit).map((e) => {
+          const flag = doneFlags[e.kind];
+          const done = flag && e.values.status === flag[1];
+          return (
+            <div className={`record ${done ? "done" : ""}`} key={e.id}>
+              {flag && (
+                <button
+                  className="check"
+                  disabled={busy}
+                  aria-pressed={done}
+                  aria-label={`${flag[1]}: ${e.values.title}`}
+                  onClick={() =>
+                    save(
+                      data.entries.map((x) =>
+                        x.id === e.id
+                          ? {
+                              ...x,
+                              values: {
+                                ...x.values,
+                                status: done ? flag[0] : flag[1],
+                              },
+                            }
+                          : x,
+                      ),
+                    )
+                  }
+                >
+                  <span>{done && <Icon name="check" />}</span>
+                </button>
+              )}
+              <details>
+                <summary>
+                  <strong>{e.values.title}</strong>
+                  <small>{recordLine(e)}</small>
+                </summary>
                 {specs[e.kind].fields
                   .filter((f) => f.key !== "title" && e.values[f.key])
                   .map((f) => (
@@ -453,123 +345,71 @@ export function Workspace({
                       )}
                     </p>
                   ))}
+                <div className="actions">
+                  <button
+                    disabled={busy}
+                    onClick={() => edit(structuredClone(e))}
+                  >
+                    Editar
+                  </button>
+                  {["movement", "language", "health", "event"].includes(
+                    e.kind,
+                  ) && (
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        edit({
+                          ...e,
+                          id: crypto.randomUUID(),
+                          values: { ...e.values, date },
+                        })
+                      }
+                    >
+                      Repetir
+                    </button>
+                  )}
+                  <button disabled={busy} onClick={() => remove(e)}>
+                    Eliminar
+                  </button>
+                </div>
               </details>
-              <div className="actions">
-                {["movement", "language", "health", "event"].includes(
-                  e.kind,
-                ) && (
-                  <button
-                    disabled={busy}
-                    onClick={() => {
-                      setDraft({
-                        ...structuredClone(e),
-                        id: crypto.randomUUID(),
-                        values: { ...e.values, date },
-                      });
-                      setError("");
-                      requestAnimationFrame(() =>
-                        document
-                          .querySelector(".guided-form")
-                          ?.scrollIntoView({ block: "start" }),
-                      );
-                    }}
-                  >
-                    Repetir
-                  </button>
-                )}
-                {e.kind === "shopping" && (
-                  <button
-                    disabled={busy}
-                    aria-pressed={e.values.status === "Comprado"}
-                    onClick={() =>
-                      void persist({
-                        ...data,
-                        entries: data.entries.map((x) =>
-                          x.id === e.id
-                            ? {
-                                ...x,
-                                values: {
-                                  ...x.values,
-                                  status:
-                                    x.values.status === "Comprado"
-                                      ? "Por comprar"
-                                      : "Comprado",
-                                },
-                              }
-                            : x,
-                        ),
-                      })
-                    }
-                  >
-                    {e.values.status === "Comprado"
-                      ? "✓ Comprado"
-                      : "Marcar comprado"}
-                  </button>
-                )}
-                {e.kind === "projectTask" && (
-                  <button
-                    disabled={busy}
-                    aria-pressed={e.values.status === "Hecho"}
-                    onClick={() =>
-                      void persist({
-                        ...data,
-                        entries: data.entries.map((x) =>
-                          x.id === e.id
-                            ? {
-                                ...x,
-                                values: {
-                                  ...x.values,
-                                  status:
-                                    x.values.status === "Hecho"
-                                      ? "Pendiente"
-                                      : "Hecho",
-                                },
-                              }
-                            : x,
-                        ),
-                      })
-                    }
-                  >
-                    {e.values.status === "Hecho" ? "✓ Hecho" : "Completar"}
-                  </button>
-                )}
-                <button
-                  disabled={busy}
-                  onClick={() => {
-                    setDraft(structuredClone(e));
-                    setError("");
-                    window.scrollTo({ top: 0 });
-                  }}
-                >
-                  Editar registro
-                </button>
-                <button
-                  disabled={busy}
-                  onClick={() => {
-                    const linked = data.entries.some((x) =>
-                      specs[x.kind].fields.some(
-                        (f) => f.ref && x.values[f.key] === e.id,
-                      ),
-                    );
-                    if (linked) {
-                      setError(
-                        "Este registro tiene elementos vinculados. Edita o elimina esos vínculos antes de borrarlo.",
-                      );
-                      return;
-                    }
-                    if (window.confirm("¿Eliminar este registro?"))
-                      void persist({
-                        ...data,
-                        entries: data.entries.filter((x) => x.id !== e.id),
-                      });
-                  }}
-                >
-                  Eliminar registro
-                </button>
-              </div>
-            </article>
-          ))}
+            </div>
+          );
+        })}
       </div>
+      {shown.length > limit && (
+        <button className="quiet-button" onClick={() => setLimit(limit + 20)}>
+          Ver más ({shown.length - limit})
+        </button>
+      )}
     </section>
   );
+}
+// Estados que se marcan con un toque: [pendiente, hecho].
+const doneFlags: Record<string, [string, string] | undefined> = {
+  shopping: ["Por comprar", "Comprado"],
+  projectTask: ["Pendiente", "Hecho"],
+};
+function recordLine(e: Entry): string {
+  const v = e.values;
+  const parts: Record<string, string[]> = {
+    movement: [money(Math.round(Number(v.amount) * 100)), v.type],
+    language: [`${v.minutes} min`],
+    health: [`${v.value} ${v.unit}`],
+    event: [v.time, v.place],
+    subject: [v.semester, v.grade && `Calificación ${v.grade}`],
+    menu: [v.meal, v.date ? "" : v.day],
+    chore: [v.day],
+    project: [v.stage],
+    projectTask: [v.status],
+    opportunity: [v.status],
+    moduleSetting: [v.status],
+  };
+  const day = v.date || v.due || v.week || v.from;
+  return [
+    ...(parts[e.kind] ?? [specs[e.kind].name]),
+    e.kind !== "event" && day ? shortDate(day) : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }

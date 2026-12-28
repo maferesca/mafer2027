@@ -6,53 +6,6 @@ import {
 } from "../../lib/data.ts";
 import type { Data, Habit } from "../../lib/data.ts";
 import { financeSummary, menuFor, weightedGrade } from "../workspace/schema.ts";
-export const areas = [
-  {
-    id: "health",
-    name: "Salud",
-    symbol: "♡",
-    modules: [["health", "Mis registros"]],
-  },
-  {
-    id: "learning",
-    name: "Aprendizaje",
-    symbol: "✦",
-    modules: [
-      ["languages", "Idiomas"],
-      ["university", "Universidad"],
-    ],
-  },
-  {
-    id: "projects",
-    name: "Proyectos",
-    symbol: "⚑",
-    modules: [["projects", "Mis proyectos"]],
-  },
-  {
-    id: "finances",
-    name: "Finanzas",
-    symbol: "$",
-    modules: [["finances", "Mis finanzas"]],
-  },
-  {
-    id: "food",
-    name: "Alimentación",
-    symbol: "◒",
-    modules: [["food", "Mi menú y despensa"]],
-  },
-  {
-    id: "home",
-    name: "Hogar",
-    symbol: "⌂",
-    modules: [["home", "Mi departamento"]],
-  },
-  {
-    id: "opportunities",
-    name: "Oportunidades",
-    symbol: "✧",
-    modules: [["opportunities", "Mis oportunidades"]],
-  },
-] as const;
 export function dailyHabits(data: Data, date: string) {
   const habits = data.habits
     .filter((h) => h.from <= date && h.kind !== "sessions")
@@ -166,6 +119,46 @@ export function areaMetric(
     label: "en seguimiento",
     detail: "Convocatorias y experiencias",
   };
+}
+const money = (n: number) =>
+  n.toLocaleString("es-MX", {
+    style: "currency",
+    currency: "MXN",
+    maximumFractionDigits: 0,
+  });
+const count = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
+/** Una frase corta por ámbito para la vista general. */
+export function areaLine(data: Data, id: string, date: string): string {
+  if (id === "university") {
+    const subjects = data.entries.filter((e) => e.kind === "subject");
+    const semester = subjects.at(-1)?.values.semester;
+    const grade = semester ? weightedGrade(subjects, semester) : null;
+    return grade !== null
+      ? `Promedio ${grade.toFixed(1)}`
+      : count(subjects.length, "materia", "materias");
+  }
+  const { value, target } = areaMetric(
+    data,
+    id === "languages" ? "learning" : id,
+    date,
+  );
+  switch (id) {
+    case "health":
+      return count(value, "registro hoy", "registros hoy");
+    case "languages":
+      return `${value} min esta semana`;
+    case "projects":
+      return target ? `${value} de ${target} avances` : "Sin avances aún";
+    case "finances":
+      return `${money(value)} de ahorro esta semana`;
+    case "food":
+      return `${value} de 3 comidas hoy`;
+    case "home":
+      return target ? `${value} de ${target} tareas hoy` : "Nada para hoy";
+    default:
+      return `${value} en seguimiento`;
+  }
 }
 /** Rutina y eventos de una fecha, en orden. */
 export function agendaItems(data: Data, date: string) {

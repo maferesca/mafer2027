@@ -1,5 +1,6 @@
 import { activityOptions, attachChoices } from "./alternatives";
-import { hourlyRows } from "./hours";
+import { DateStrip } from "../../components/DateStrip";
+import { compactRows, hourlyRows } from "./hours";
 import { useState } from "react";
 import {
   addVersion,
@@ -115,28 +116,12 @@ function BlockEditor({
     </>
   );
 }
-export function DayList({ data, date }: { data: Data; date: string }) {
-  const items = dayBlocks(data, date);
-  return items.length ? (
-    <ol className="timeline">
-      {items.map((b) => (
-        <li key={b.id}>
-          <time>{b.time}</time>
-          <span>{b.title}</span>
-        </li>
-      ))}
-    </ol>
-  ) : (
-    <p className="status-note">Sin bloques para este día.</p>
-  );
-}
 export function Routines({ data, busy, commit }: Props) {
   const [date, setDate] = useState(localDate());
   const [mode, setMode] = useState<"day" | "template">("day");
   const [draft, setDraft] = useState<Block[] | null>(null);
   const [from, setFrom] = useState(localDate());
   const [error, setError] = useState("");
-  const [step, setStep] = useState<30 | 60>(60);
   const [quick, setQuick] = useState<{ time: string; title: string } | null>(
     null,
   );
@@ -144,6 +129,25 @@ export function Routines({ data, busy, commit }: Props) {
   const [category, setCategory] = useState("Idiomas");
   const selected = templateAt(data, date);
   const override = data.overrides.some((o) => o.date === date);
+  const locked = busy || draft !== null || quick !== null || configure !== null;
+  const events: Block[] = data.entries
+    .filter(
+      (e) => e.kind === "event" && e.values.date === date && e.values.time,
+    )
+    .map((e) => ({
+      id: e.id,
+      title: e.values.title,
+      time: e.values.time,
+      days: [],
+    }));
+  const rows = compactRows(
+    hourlyRows([...dayBlocks(data, date), ...events], 60),
+  );
+  function show(id: string) {
+    requestAnimationFrame(() =>
+      document.getElementById(id)?.scrollIntoView({ block: "center" }),
+    );
+  }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -166,71 +170,49 @@ export function Routines({ data, busy, commit }: Props) {
   }
   return (
     <section className="routine-panel">
-      <p className="eyebrow">TU SEMANA, A TU RITMO</p>
-      <h1>
-        Mi <em>agenda.</em>
-      </h1>
-      <fieldset
-        disabled={
-          busy || draft !== null || quick !== null || configure !== null
-        }
-      >
-        <legend>Consultar agenda</legend>
-        <label>
-          Fecha
-          <input
-            type="date"
-            required
-            value={date}
-            onChange={(e) => {
-              if (e.target.value) setDate(e.target.value);
-            }}
-          />
-        </label>
-      </fieldset>
-      <p className="status-note">
-        {override
-          ? "Este día tiene cambios propios."
-          : selected
-            ? `Semana base desde ${selected.from}.`
+      <DateStrip date={date} onChange={setDate} disabled={locked} />
+      {(override || !selected) && (
+        <p className="status-note">
+          {override
+            ? "Este día tiene cambios propios."
             : "Todavía no hay una semana base para esta fecha."}
-      </p>
-      <div className="segmented" aria-label="Detalle del horario">
-        <button aria-pressed={step === 60} onClick={() => setStep(60)}>
-          Por hora
-        </button>
-        <button aria-pressed={step === 30} onClick={() => setStep(30)}>
-          Cada 30 min
+        </p>
+      )}
+      <div className="capture-shortcuts">
+        <button
+          disabled={locked}
+          onClick={() => {
+            setQuick({ time: "09:00", title: "" });
+            setError("");
+            show("quick-hour");
+          }}
+        >
+          + Actividad
         </button>
       </div>
       <ol className="hour-grid">
-        {hourlyRows(dayBlocks(data, date), step).map((row) => (
-          <li key={row.time}>
-            <time>{row.time}</time>
-            <div>
-              {row.blocks.map((b) => (
-                <div className="hour-activity" key={b.id}>
-                  {b.time !== row.time && <small>{b.time}</small>}
-                  <label className="block-choice">
-                    <span>Cambiar actividad</span>
+        {rows.map((row) =>
+          row.blocks.length ? (
+            row.blocks.map((b) => (
+              <li key={b.id}>
+                <time>{b.time}</time>
+                {events.some((e) => e.id === b.id) ? (
+                  <div className="hour-activity event">
+                    <strong>{b.title}</strong>
+                    <small>Evento</small>
+                  </div>
+                ) : (
+                  <div className="hour-activity">
                     <select
                       aria-label={`Actividad de las ${b.time}`}
-                      disabled={
-                        busy ||
-                        draft !== null ||
-                        quick !== null ||
-                        configure !== null
-                      }
+                      disabled={locked}
                       value={b.title}
                       onChange={async (e) => {
+                        setError("");
                         if (e.target.value === "__options__") {
                           setConfigure(b.id);
                           setCategory("Idiomas");
-                          requestAnimationFrame(() =>
-                            document
-                              .getElementById("block-options")
-                              ?.scrollIntoView({ block: "center" }),
-                          );
+                          show("block-options");
                           return;
                         }
                         try {
@@ -256,33 +238,34 @@ export function Routines({ data, busy, commit }: Props) {
                       <option value="__options__">
                         {b.choices?.length
                           ? "Configurar alternativas…"
-                          : "Elegir opciones de este bloque…"}
+                          : "Elegir otras opciones…"}
                       </option>
                     </select>
-                  </label>
-                </div>
-              ))}
+                  </div>
+                )}
+              </li>
+            ))
+          ) : (
+            <li key={row.time} className="free">
+              <time>{row.time}</time>
               <button
-                className={row.blocks.length ? "hour-add" : "hour-free"}
-                disabled={
-                  busy || draft !== null || quick !== null || configure !== null
-                }
+                className="hour-free"
+                disabled={locked}
                 aria-label={`Añadir actividad a las ${row.time}`}
                 onClick={() => {
                   setQuick({ time: row.time, title: "" });
                   setError("");
-                  requestAnimationFrame(() =>
-                    document
-                      .getElementById("quick-hour")
-                      ?.scrollIntoView({ block: "center" }),
-                  );
+                  show("quick-hour");
                 }}
               >
-                {row.blocks.length ? "+ Añadir" : "Libre · Añadir"}
+                +{" "}
+                {row.end !== row.time
+                  ? `Sin planes hasta las ${row.end}`
+                  : "Sin planes"}
               </button>
-            </div>
-          </li>
-        ))}
+            </li>
+          ),
+        )}
       </ol>
       {configure && (
         <form
@@ -403,17 +386,17 @@ export function Routines({ data, busy, commit }: Props) {
       {draft === null ? (
         <div className="actions">
           <button
-            disabled={busy || quick !== null}
+            disabled={locked}
             onClick={() => {
               setMode("day");
               setDraft(dayBlocks(data, date));
               setError("");
             }}
           >
-            Editar solo este día
+            Editar este día
           </button>
           <button
-            disabled={busy || quick !== null}
+            disabled={locked}
             onClick={() => {
               setMode("template");
               setFrom(localDate());
@@ -423,7 +406,7 @@ export function Routines({ data, busy, commit }: Props) {
               setError("");
             }}
           >
-            Nueva versión semanal
+            Cambiar semana base
           </button>
           {override && (
             <button

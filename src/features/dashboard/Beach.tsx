@@ -31,7 +31,7 @@ function Palm({ x, y, scale }: { x: number; y: number; scale: number }) {
     </g>
   );
 }
-function Flower({ index, open }: { index: number; open: boolean }) {
+export function Flower({ index, open }: { index: number; open: boolean }) {
   const kind = index % 3;
   const height = [44, 32, 52][kind];
   return (

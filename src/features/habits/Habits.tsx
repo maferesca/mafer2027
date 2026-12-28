@@ -6,6 +6,10 @@ import {
   validateData,
   weekStart,
 } from "../../lib/data";
+import { DateStrip } from "../../components/DateStrip";
+import { Icon } from "../../components/Icon";
+import { Flower } from "../dashboard/Beach";
+import { amountStep, streak } from "../dashboard/metrics";
 import type { Data, Habit } from "../../lib/data";
 type Props = {
   data: Data;
@@ -14,11 +18,12 @@ type Props = {
 };
 function HabitCard({
   habit,
+  index,
   data,
   date,
   busy,
   commit,
-}: { habit: Habit; date: string } & Props) {
+}: { habit: Habit; index: number; date: string } & Props) {
   const record = data.habitRecords.find(
     (r) => r.habitId === habit.id && r.date === date,
   );
@@ -35,31 +40,74 @@ function HabitCard({
       setError(e instanceof Error ? e.message : "No se pudo guardar.");
     }
   }
+  const weekly = habit.kind === "sessions";
+  const paused = progress.paused;
+  const value = record?.value ?? 0;
+  const done = !paused && (weekly ? value > 0 : progress.value >= habit.target);
+  const days = weekly ? 0 : streak(data, habit, date);
+  const step = amountStep(habit.target);
+  const round = (n: number) =>
+    Math.min(1000000, Math.max(0, Math.round(n * 100) / 100));
+  const status = paused
+    ? "En pausa este día"
+    : weekly
+      ? `${progress.value} de ${progress.target} esta semana`
+      : habit.kind === "amount"
+        ? `${progress.value} de ${progress.target} ${habit.unit}`
+        : done
+          ? "Listo"
+          : "Por hacer";
+  const summary = (
+    <>
+      <span className="habit-check">{done && <Icon name="check" />}</span>
+      <span className="habit-name">
+        <strong>{habit.name}</strong>
+        <small>
+          {status}
+          {days > 1 ? ` · ${days} días seguidos` : ""}
+        </small>
+      </span>
+      <svg className="habit-flower" viewBox="-24 -76 48 80" aria-hidden="true">
+        <Flower index={index} open={done} />
+      </svg>
+    </>
+  );
   return (
-    <article className="habit-card">
-      <h2>{habit.name}</h2>
-      <p className="habit-meta">
-        {habit.kind === "sessions"
-          ? `Semana del ${weekStart(date)} · días distintos`
-          : "Objetivo diario"}{" "}
-        · {habit.target} {habit.unit}
-      </p>
-      <p className="habit-progress">
-        {progress.value} / {progress.target} {habit.unit}
-        {progress.paused
-          ? " · En pausa ese día"
-          : progress.value >= progress.target
-            ? " · Completado"
-            : ""}
-      </p>
-      <progress
-        max={progress.target}
-        value={Math.min(progress.value, progress.target)}
-        aria-label={`Avance de ${habit.name}`}
-      />
-      <fieldset disabled={busy}>
-        <legend>Registro del {date}</legend>
-        {habit.kind === "amount" ? (
+    <article className={`habit-card tint-${index % 4} ${done ? "done" : ""}`}>
+      {habit.kind === "amount" ? (
+        <div className="habit-main">{summary}</div>
+      ) : (
+        <button
+          className="habit-main"
+          aria-pressed={done}
+          disabled={busy || paused}
+          onClick={() => void update(value ? 0 : 1)}
+        >
+          {summary}
+        </button>
+      )}
+      {habit.kind === "amount" && (
+        <div className="habit-amount">
+          <button
+            aria-label={`Quitar ${step} ${habit.unit}`}
+            disabled={busy || paused || value <= 0}
+            onClick={() => void update(round(value - step))}
+          >
+            −
+          </button>
+          <button
+            aria-label={`Sumar ${step} ${habit.unit}`}
+            disabled={busy || paused}
+            onClick={() => void update(round(value + step))}
+          >
+            + {step} {habit.unit}
+          </button>
+        </div>
+      )}
+      <WeekDots habit={habit} data={data} date={date} />
+      <details className="habit-more">
+        <summary>Más opciones</summary>
+        {habit.kind === "amount" && (
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -67,7 +115,7 @@ function HabitCard({
             }}
           >
             <label>
-              Cantidad ({habit.unit})
+              Cantidad exacta ({habit.unit})
               <input
                 required
                 type="number"
@@ -78,29 +126,23 @@ function HabitCard({
                 onChange={(e) => setAmount(e.target.value)}
               />
             </label>
-            <button type="submit">Guardar cantidad</button>
+            <button disabled={busy} type="submit">
+              Guardar cantidad
+            </button>
           </form>
-        ) : (
-          <button
-            aria-pressed={(record?.value ?? 0) > 0}
-            onClick={() => void update(record?.value ? 0 : 1)}
-          >
-            {record?.value ? "Desmarcar" : "Marcar realizado"}
-          </button>
         )}
         <label className="pause-toggle">
           <input
             type="checkbox"
-            checked={record?.paused ?? false}
-            onChange={(e) => void update(record?.value ?? 0, e.target.checked)}
+            disabled={busy}
+            checked={paused}
+            onChange={(e) => void update(value, e.target.checked)}
           />
-          Pausar este día
+          Pausar este día sin perder la racha
         </label>
-        <p className="status-note">
-          La pausa conserva el valor. Al quitarla vuelve a contar.
-        </p>
         {record && (
           <button
+            disabled={busy}
             onClick={() => {
               if (
                 window.confirm(
@@ -113,12 +155,50 @@ function HabitCard({
                 });
             }}
           >
-            Borrar registro
+            Borrar registro del día
           </button>
         )}
-      </fieldset>
+      </details>
       {error && <p role="alert">{error}</p>}
     </article>
+  );
+}
+function WeekDots({
+  habit,
+  data,
+  date,
+}: {
+  habit: Habit;
+  data: Data;
+  date: string;
+}) {
+  const start = weekStart(date);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(`${start}T12:00:00`);
+    d.setDate(d.getDate() + i);
+    const day = localDate(d);
+    const record = data.habitRecords.find(
+      (r) => r.habitId === habit.id && r.date === day,
+    );
+    const goal = habit.kind === "sessions" ? 1 : habit.target;
+    return record?.paused
+      ? "paused"
+      : record && record.value >= goal
+        ? "done"
+        : "";
+  });
+  return (
+    <div
+      className="week-dots"
+      role="img"
+      aria-label={`${days.filter((d) => d === "done").length} días cumplidos esta semana`}
+    >
+      {days.map((state, i) => (
+        <span key={i} className={state}>
+          {["L", "M", "X", "J", "V", "S", "D"][i]}
+        </span>
+      ))}
+    </div>
   );
 }
 export function Habits({ data, busy, commit }: Props) {
@@ -167,39 +247,22 @@ export function Habits({ data, busy, commit }: Props) {
   }
   return (
     <section className="habits-panel">
-      <p className="eyebrow">PEQUEÑOS AVANCES</p>
       <h1>
-        Mis <em>hábitos.</em>
+        Mis <em>hábitos</em>
       </h1>
-      <label>
-        Fecha de registro
-        <input
-          type="date"
-          required
-          max={localDate()}
-          value={date}
-          onChange={(e) => {
-            if (e.target.value && e.target.value <= localDate())
-              setDate(e.target.value);
-          }}
-        />
-      </label>
-      <p className="habit-summary">
-        {daily.length
-          ? `${complete} de ${daily.length} objetivos diarios completados`
-          : "Sin objetivos diarios activos para esta fecha."}
-      </p>
-      <details className="inline-help">
-        <summary>Cómo funciona</summary>
-        <p className="status-note">
-          Los diarios pausados no cuentan en el total. Las sesiones semanales se
-          cuentan aparte, de lunes a domingo; los descansos no son fallos y no
-          cambian la meta semanal.
+      <DateStrip date={date} onChange={setDate} max={localDate()} />
+      <div className="section-heading">
+        <p className="habit-summary">
+          {!daily.length
+            ? "Sin hábitos diarios"
+            : complete === daily.length
+              ? "¡Todo en flor!"
+              : `${complete} de ${daily.length} en flor`}
         </p>
-      </details>
-      <button disabled={busy} onClick={() => setCreating(!creating)}>
-        {creating ? "Cerrar formulario" : "Crear hábito"}
-      </button>
+        <button disabled={busy} onClick={() => setCreating(!creating)}>
+          {creating ? "Cerrar" : "+ Nuevo"}
+        </button>
+      </div>
       {creating && (
         <form onSubmit={create}>
           <fieldset disabled={busy}>
@@ -263,8 +326,7 @@ export function Habits({ data, busy, commit }: Props) {
               />
             </label>
             <p className="status-note">
-              Nombre y objetivo quedan fijos en esta entrega para conservar el
-              historial. La edición de hábitos llegará después.
+              El nombre y el objetivo no se pueden cambiar después.
             </p>
             <button type="submit">Guardar hábito</button>
           </fieldset>
@@ -275,10 +337,11 @@ export function Habits({ data, busy, commit }: Props) {
         <p className="status-note">Todavía no hay hábitos para este día.</p>
       )}
       <div className="habit-list">
-        {active.map((h) => (
+        {active.map((h, i) => (
           <HabitCard
             key={`${h.id}-${date}-${data.habitRecords.find((r) => r.habitId === h.id && r.date === date)?.value ?? 0}`}
             habit={h}
+            index={i}
             date={date}
             data={data}
             busy={busy}

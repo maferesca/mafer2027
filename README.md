@@ -86,7 +86,7 @@ Finanzas ofrece accesos para gasto, ahorro y presupuesto. El concepto puede gene
 
 ## Agenda por horas
 
-La rutina se muestra en filas horarias o de 30 minutos, conservando la hora exacta de cada actividad. La vista abarca al menos de 09:00 a 23:00 y se amplía si hay actividades fuera de ese rango. Los espacios libres no se interpretan como obligaciones ni como continuación de la actividad anterior.
+La agenda muestra las actividades y los eventos del día con su hora exacta. Las horas vacías seguidas se juntan en una fila «Sin planes hasta…», entre 09:00 y 23:00 o más si hace falta. Como las actividades no guardan duración, esa fila no garantiza que el tiempo esté libre.
 
 Toca un espacio para añadir una actividad solo a esa fecha. La semana base y los demás días se conservan. El detalle de una rutina personal se carga desde el archivo privado, sin incluirlo en el sitio público.
 
@@ -94,7 +94,7 @@ Para revisar una propuesta de horario ya cargada, la importación también ofrec
 
 Los bloques de rutina pueden incluir alternativas predefinidas del mismo ámbito. En Agenda, selecciona la actividad del bloque para cambiarla solo en la fecha consultada. La semana base y los registros de cumplimiento se conservan: planificar una actividad no la marca como realizada. Las alternativas se incluyen en los respaldos de formato 5; los archivos anteriores siguen siendo compatibles.
 
-Todos los bloques muestran Cambiar actividad, incluso cuando vienen de un archivo antiguo o de un día personalizado. Si aún no tienen alternativas, selecciona Elegir opciones de este bloque, elige un ámbito y confirma. Esto conserva el título actual y añade las alternativas solo a la fecha consultada.
+Toca una actividad para cambiarla. Si aún no tiene alternativas, selecciona Elegir otras opciones, elige un ámbito y confirma. Esto conserva el título actual y añade las alternativas solo a la fecha consultada.
 
 ## Transiciones de interfaz
 
@@ -107,3 +107,7 @@ El crossfade captura solo el viewport y anima opacidad, sin filtros ni interpola
 La playa de Hoy abre una flor por cada hábito diario cumplido. Los colores cambian con la hora (mañana, día, atardecer y noche); el botón junto al contador permite fijarlos y esa preferencia se guarda solo en el dispositivo.
 
 La captura rápida interpreta frases como `dentista martes 4pm`: con hora crea un evento y sin hora un pendiente. Antes de guardar muestra lo que entendió.
+
+## Ámbitos y registros rápidos
+
+Cada ámbito se abre directamente desde su tarjeta. Salud permite anotar agua, sueño y ánimo con un toque; se guardan como registros de salud normales (`vasos`, `horas`, `de 5`), uno por fecha, y no se suman a los hábitos. El frasco de Finanzas compara el ahorro neto de la semana con el ahorro ideal del presupuesto. En Metas, cada pendiente vinculado es un paso del camino.

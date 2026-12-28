@@ -236,7 +236,7 @@
   color: var(--wine);
   overflow-wrap: anywhere;
 }
-.today .date-strip {
+.date-strip {
   margin: 8px 0 0;
 }
 .date-strip > button[aria-pressed="true"] {
@@ -461,8 +461,8 @@
   }
 }
 /* Los avisos flotan para no empujar la playa bajo el encabezado. */
-.on-beach #main > aside,
-.on-beach .save-notice.error {
+#main > aside,
+#main > .save-notice.error {
   position: fixed;
   left: 50%;
   bottom: calc(96px + env(safe-area-inset-bottom));
@@ -476,7 +476,7 @@
   border: 1px solid var(--line);
   border-radius: 20px;
 }
-.on-beach .save-notice.error {
+#main > .save-notice.error {
   top: auto;
 }
 .date-strip .date-more {

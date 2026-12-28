@@ -9,7 +9,7 @@ import {
 } from "../../lib/data";
 import type { Data, Habit } from "../../lib/data";
 import { Beach } from "./Beach";
-import { DateStrip } from "./Dashboard";
+import { DateStrip } from "../../components/DateStrip";
 import {
   agendaItems,
   amountStep,

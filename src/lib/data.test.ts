@@ -706,3 +706,30 @@ test("la racha respeta pausas y no se corta por el día abierto", () => {
   assert.equal(amountStep(8), 1);
   assert.equal(amountStep(2000), 250);
 });
+
+test("las horas vacías se agrupan hasta la siguiente actividad", async () => {
+  const { compactRows, hourlyRows } =
+    await import("../features/routines/hours.ts");
+  const rows = compactRows(
+    hourlyRows([{ id: "a", title: "Clase", time: "12:30", days: [1] }], 60),
+  );
+  assert.deepEqual(
+    rows.map((r) => [r.time, r.end, r.blocks.length]),
+    [
+      ["09:00", "12:30", 0],
+      ["12:00", "13:00", 1],
+      ["13:00", "23:00", 0],
+    ],
+  );
+});
+test("los registros rápidos de salud se actualizan sin duplicarse", async () => {
+  const { healthValue, putHealth } =
+    await import("../features/workspace/health.ts");
+  const { validEntries } = await import("../features/workspace/schema.ts");
+  const one = putHealth([], "water", "2027-01-04", 1);
+  const two = putHealth(one, "water", "2027-01-04", 2);
+  assert.equal(two.length, 1);
+  assert.equal(healthValue(two, "water", "2027-01-04"), 2);
+  assert.equal(healthValue(two, "water", "2027-01-05"), null);
+  assert.equal(validEntries(two), true);
+});
