@@ -1,7 +1,13 @@
 import { activityOptions, attachChoices } from "./alternatives";
 import { DateStrip } from "../../components/DateStrip";
 import { compactRows, hourlyRows } from "./hours";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Icon } from "../../components/Icon";
+import { shortDate } from "../../lib/format";
+import { agendaItems } from "../dashboard/metrics";
+import { moveActivity } from "./move";
+import type { Target } from "./move";
+import { useDrag } from "./useDrag";
 import {
   addVersion,
   dayBlocks,
@@ -116,7 +122,7 @@ function BlockEditor({
     </>
   );
 }
-export function Routines({ data, busy, commit }: Props) {
+export function Routines({ data, busy, commit: store }: Props) {
   const [date, setDate] = useState(localDate());
   const [mode, setMode] = useState<"day" | "template">("day");
   const [draft, setDraft] = useState<Block[] | null>(null);
@@ -130,19 +136,87 @@ export function Routines({ data, busy, commit }: Props) {
   const selected = templateAt(data, date);
   const override = data.overrides.some((o) => o.date === date);
   const locked = busy || draft !== null || quick !== null || configure !== null;
-  const events: Block[] = data.entries
-    .filter(
-      (e) => e.kind === "event" && e.values.date === date && e.values.time,
-    )
-    .map((e) => ({
-      id: e.id,
-      title: e.values.title,
-      time: e.values.time,
-      days: [],
-    }));
-  const rows = compactRows(
-    hourlyRows([...dayBlocks(data, date), ...events], 60),
+  const [undo, setUndo] = useState<{ text: string; before: Data } | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    const timer = window.setTimeout(() => setUndo(null), 8000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+  // Deshacer solo vale para el último movimiento.
+  function commit(next: Data) {
+    setUndo(null);
+    return store(next);
+  }
+  const items = agendaItems(data, date);
+  const events: Block[] = items
+    .filter((x) => x.event && x.time)
+    .map(({ id, title, time }) => ({ id, title, time, days: [] }));
+  const untimed = items.filter((x) => !x.time);
+  const { dragging, ghost, start } = useDrag(
+    (id, title, target) => void move(id, title, target),
   );
+  const hours = hourlyRows([...dayBlocks(data, date), ...events], 60);
+  // Al arrastrar se abren todas las horas para poder soltar en cualquiera.
+  const rows = dragging
+    ? hours.map((row) => ({ ...row, end: row.time }))
+    : compactRows(hours);
+  const name = (id: string) => items.find((x) => x.id === id)?.title ?? "";
+  async function move(id: string, title: string, target: Target) {
+    setError("");
+    try {
+      const next = moveActivity(data, date, id, target);
+      if (next === data || !(await commit(next))) return;
+      setUndo({
+        before: data,
+        text:
+          "date" in target
+            ? `${title} pasó al ${shortDate(target.date)}`
+            : "time" in target
+              ? `${title} ahora es a las ${target.time}`
+              : `${title} cambió de lugar con ${name(target.swap)}`,
+      });
+      requestAnimationFrame(() =>
+        document
+          .querySelector(`[data-id="${CSS.escape(id)}"]`)
+          ?.scrollIntoView({ block: "nearest" }),
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo mover.");
+    }
+  }
+  function moveByKey(e: React.KeyboardEvent, id: string, title: string) {
+    const side = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    const step = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+    if (!side && !step) return;
+    e.preventDefault();
+    if (side) {
+      const day = new Date(`${date}T12:00:00`);
+      day.setDate(day.getDate() + side);
+      void move(id, title, { date: localDate(day) });
+    } else {
+      const other = items[items.findIndex((x) => x.id === id) + step!];
+      if (other) void move(id, title, { swap: other.id });
+    }
+  }
+  const handle = (id: string, title: string) => (
+    <button
+      type="button"
+      className="grip"
+      aria-label={`Mover ${title}. Arrastra, o usa las flechas del teclado`}
+      disabled={locked}
+      onPointerDown={(e) => start(e, id, title)}
+      onKeyDown={(e) => moveByKey(e, id, title)}
+    >
+      <Icon name="grip" />
+    </button>
+  );
+  const over = dragging?.target ?? null;
+  const rowClass = (id: string) =>
+    dragging?.id === id
+      ? "lifted"
+      : over && "swap" in over && over.swap === id
+        ? "over"
+        : "";
   function show(id: string) {
     requestAnimationFrame(() =>
       document.getElementById(id)?.scrollIntoView({ block: "center" }),
@@ -169,8 +243,16 @@ export function Routines({ data, busy, commit }: Props) {
     }
   }
   return (
-    <section className="routine-panel">
-      <DateStrip date={date} onChange={setDate} disabled={locked} />
+    <section className={dragging ? "routine-panel dragging" : "routine-panel"}>
+      <DateStrip
+        date={date}
+        onChange={(next) => {
+          setUndo(null);
+          setDate(next);
+        }}
+        disabled={locked}
+        drop={dragging ? (over && "date" in over ? over.date : "") : undefined}
+      />
       {(override || !selected) && (
         <p className="status-note">
           {override
@@ -190,16 +272,32 @@ export function Routines({ data, busy, commit }: Props) {
           + Actividad
         </button>
       </div>
+      {items.length > 0 && (
+        <p className="drag-hint">
+          Arrastra <Icon name="grip" /> para cambiar la hora o el día.
+        </p>
+      )}
       <ol className="hour-grid">
-        {rows.map((row) =>
+        {untimed.map((x) => (
+          <li key={x.id} data-id={x.id} className={rowClass(x.id)}>
+            <time>Sin hora</time>
+            <div className="hour-activity event">
+              <strong>{x.title}</strong>
+              <small>Evento</small>
+              {handle(x.id, x.title)}
+            </div>
+          </li>
+        ))}
+        {rows.flatMap((row) =>
           row.blocks.length ? (
             row.blocks.map((b) => (
-              <li key={b.id}>
+              <li key={b.id} data-id={b.id} className={rowClass(b.id)}>
                 <time>{b.time}</time>
                 {events.some((e) => e.id === b.id) ? (
                   <div className="hour-activity event">
                     <strong>{b.title}</strong>
                     <small>Evento</small>
+                    {handle(b.id, b.title)}
                   </div>
                 ) : (
                   <div className="hour-activity">
@@ -241,12 +339,21 @@ export function Routines({ data, busy, commit }: Props) {
                           : "Elegir otras opciones…"}
                       </option>
                     </select>
+                    {handle(b.id, b.title)}
                   </div>
                 )}
               </li>
             ))
           ) : (
-            <li key={row.time} className="free">
+            <li
+              key={row.time}
+              data-time={row.time}
+              className={
+                over && "time" in over && over.time === row.time
+                  ? "free over"
+                  : "free"
+              }
+            >
               <time>{row.time}</time>
               <button
                 className="hour-free"
@@ -258,15 +365,45 @@ export function Routines({ data, busy, commit }: Props) {
                   show("quick-hour");
                 }}
               >
-                +{" "}
-                {row.end !== row.time
-                  ? `Sin planes hasta las ${row.end}`
-                  : "Sin planes"}
+                {dragging ? "" : "+ "}
+                {dragging
+                  ? ""
+                  : row.end !== row.time
+                    ? `Sin planes hasta las ${row.end}`
+                    : "Sin planes"}
               </button>
             </li>
           ),
         )}
       </ol>
+      {dragging && (
+        <div
+          className={over && "date" in over ? "drag-ghost below" : "drag-ghost"}
+          ref={ghost}
+          aria-hidden="true"
+        >
+          <strong>{dragging.title}</strong>
+          <small>
+            {!over
+              ? "Suelta en una hora o un día"
+              : "date" in over
+                ? over.date === date
+                  ? "Se queda en este día"
+                  : `Pasar al ${shortDate(over.date)}`
+                : "time" in over
+                  ? `A las ${over.time}`
+                  : `Cambiar con ${name(over.swap)}`}
+          </small>
+        </div>
+      )}
+      {undo && !dragging && (
+        <div className="undo-bar" role="status">
+          <span>{undo.text}</span>
+          <button disabled={busy} onClick={() => void commit(undo.before)}>
+            Deshacer
+          </button>
+        </div>
+      )}
       {configure && (
         <form
           id="block-options"

@@ -5,6 +5,10 @@ const visible = (node: HTMLElement) => {
   const rect = node.getBoundingClientRect();
   return rect.bottom > 0 && rect.top < window.innerHeight;
 };
+/** Lado por el que entra la siguiente pantalla: 1 derecha, -1 izquierda. */
+export function slide(direction: number) {
+  document.documentElement.style.setProperty("--slide", `${direction * 36}px`);
+}
 export function transition(update: () => void, kind: "page" | "area" = "page") {
   const token = ++sequence;
   active?.skipTransition();

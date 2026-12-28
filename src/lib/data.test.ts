@@ -797,3 +797,63 @@ test("el tablero se migra, se respalda y se une sin duplicados", async () => {
   ])
     assert.throws(() => backupText({ ...emptyData(), vision: [bad] }));
 });
+
+test("mover actividades cambia hora, orden o día sin tocar la semana base", async () => {
+  const { moveActivity } = await import("../features/routines/move.ts");
+  const { agendaItems } = await import("../features/dashboard/metrics.ts");
+  const all = [0, 1, 2, 3, 4, 5, 6];
+  const data: Data = {
+    ...emptyData(),
+    versions: [
+      {
+        id: "v",
+        from: "2027-01-01",
+        blocks: [
+          { id: "a", title: "Leer", time: "10:00", days: all },
+          { id: "b", title: "Gimnasio", time: "19:00", days: all },
+        ],
+      },
+    ],
+    entries: [
+      {
+        id: "e",
+        kind: "event",
+        values: {
+          title: "Dentista",
+          date: "2027-01-04",
+          time: "16:00",
+          place: "",
+          notes: "",
+        },
+      },
+    ],
+  };
+  const list = (d: Data, date: string) =>
+    agendaItems(d, date).map((x) => `${x.time} ${x.title}`);
+  const day = "2027-01-04";
+  assert.deepEqual(list(moveActivity(data, day, "b", { time: "12:00" }), day), [
+    "10:00 Leer",
+    "12:00 Gimnasio",
+    "16:00 Dentista",
+  ]);
+  const swapped = moveActivity(data, day, "b", { swap: "e" });
+  assert.deepEqual(list(swapped, day), [
+    "10:00 Leer",
+    "16:00 Gimnasio",
+    "19:00 Dentista",
+  ]);
+  assert.deepEqual(swapped.versions, data.versions);
+  // La rutina se repite mañana: se conservan las dos con identificador propio.
+  const later = moveActivity(data, day, "b", { date: "2027-01-05" });
+  assert.deepEqual(list(later, day), ["10:00 Leer", "16:00 Dentista"]);
+  assert.deepEqual(list(later, "2027-01-05"), [
+    "10:00 Leer",
+    "19:00 Gimnasio",
+    "19:00 Gimnasio",
+  ]);
+  assert.equal(list(later, "2027-01-06").length, 2);
+  const event = moveActivity(data, day, "e", { date: "2027-01-06" });
+  assert.ok(list(event, "2027-01-06").includes("16:00 Dentista"));
+  assert.deepEqual(event.overrides, []);
+  assert.equal(moveActivity(data, day, "b", { date: day }), data);
+});

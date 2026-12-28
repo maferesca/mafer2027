@@ -86,6 +86,8 @@ Finanzas ofrece accesos para gasto, ahorro y presupuesto. El concepto puede gene
 
 ## Agenda por horas
 
+Cada actividad tiene un asa para arrastrarla: en una hora libre toma esa hora, sobre otra actividad intercambian horas y sobre un día de la tira pasa a esa fecha. En la rutina el cambio vale solo para esa fecha; la semana base se conserva. Con teclado, las flechas del asa hacen lo mismo. «Deshacer» revierte el último movimiento.
+
 La agenda muestra las actividades y los eventos del día con su hora exacta. Las horas vacías seguidas se juntan en una fila «Sin planes hasta…», entre 09:00 y 23:00 o más si hace falta. Como las actividades no guardan duración, esa fila no garantiza que el tiempo esté libre.
 
 Toca un espacio para añadir una actividad solo a esa fecha. La semana base y los demás días se conservan. El detalle de una rutina personal se carga desde el archivo privado, sin incluirlo en el sitio público.
@@ -98,7 +100,7 @@ Toca una actividad para cambiarla. Si aún no tiene alternativas, selecciona Ele
 
 ## Transiciones de interfaz
 
-La navegación usa crossfade y continuidad del título entre un ámbito y su módulo cuando el navegador admite View Transitions. La barra inferior responde al pasar el cursor o seleccionar una pestaña; el desenfoque se limita a transiciones y superficies de fondo. Con Reducir movimiento, los cambios son inmediatos. Los navegadores sin esta API mantienen la navegación normal. Cambiar rápidamente de pestaña cancela la animación anterior y conserva el destino más reciente.
+La navegación usa crossfade y continuidad del título entre un ámbito y su módulo cuando el navegador admite View Transitions. Los hábitos se marcan en Hoy y se administran desde Ámbitos. La burbuja de la barra inferior se desliza al tocar una pestaña o al arrastrar el dedo sobre la barra; el desenfoque se limita a transiciones y superficies de fondo. Con Reducir movimiento, los cambios son inmediatos. Los navegadores sin esta API mantienen la navegación normal. Cambiar rápidamente de pestaña cancela la animación anterior y conserva el destino más reciente.
 
 El crossfade captura solo el viewport y anima opacidad, sin filtros ni interpolación de la altura de las páginas. El título compartido usa una sola imagen y solo enlaza títulos visibles con el mismo texto; los títulos diferentes hacen fundido normal. La selección de tarjetas no dispara capturas mientras desplaza el detalle.
 

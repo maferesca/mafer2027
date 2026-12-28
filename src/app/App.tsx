@@ -1,4 +1,4 @@
-import { transition } from "../lib/motion";
+import { slide, transition } from "../lib/motion";
 import { useEffect, useRef, useState } from "react";
 import { Offline } from "../components/Offline";
 import { load, save } from "../lib/storage";
@@ -7,6 +7,7 @@ import type { Data, Stored } from "../lib/data";
 import { LifeAreas } from "../features/dashboard/Dashboard";
 import { Today } from "../features/dashboard/Today";
 import { Icon } from "../components/Icon";
+import { NavBar } from "../components/NavBar";
 import { PageSky } from "../components/PageSky";
 import { useScene } from "../lib/scene";
 import { Routines } from "../features/routines/Routines";
@@ -16,9 +17,14 @@ import { Backups } from "../features/backups/Backups";
 import { Workspace } from "../features/workspace/Workspace";
 import { Vision } from "../features/vision/Vision";
 import { Review } from "../features/workspace/Review";
-const tabs = ["Hoy", "Agenda", "Hábitos", "Metas", "Ámbitos"] as const;
-type Tab = (typeof tabs)[number];
-const icons = ["home", "calendar", "flower", "flag", "grid"] as const;
+const tabs = [
+  { name: "Hoy", icon: "home" },
+  { name: "Agenda", icon: "calendar" },
+  { name: "Metas", icon: "flag" },
+  { name: "Ámbitos", icon: "grid" },
+] as const;
+type Tab = (typeof tabs)[number]["name"];
+const order = (tab: Tab) => tabs.findIndex((t) => t.name === tab);
 export function App() {
   const [tab, setTab] = useState<Tab>("Hoy");
   const [section, setSection] = useState<string | null>(null);
@@ -65,6 +71,11 @@ export function App() {
     }
   }
   function navigate(next: Tab) {
+    if (next === tab && !section) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    slide(Math.sign(order(next) - order(tab)));
     transition(() => {
       setTab(next);
       setSection(null);
@@ -72,10 +83,10 @@ export function App() {
     });
   }
   function open(id: string) {
-    if (id === "habits") navigate("Hábitos");
-    else if (id === "goals") navigate("Metas");
+    if (id === "goals") navigate("Metas");
     else if (id === "agenda") navigate("Agenda");
     else {
+      slide(0);
       transition(() => {
         setSection(id);
         window.scrollTo({ top: 0 });
@@ -130,7 +141,10 @@ export function App() {
           <>
             <button
               className="quiet-button back-button"
-              onClick={() => transition(() => setSection(null), "area")}
+              onClick={() => {
+                slide(0);
+                transition(() => setSection(null), "area");
+              }}
             >
               ← Volver
             </button>
@@ -153,6 +167,8 @@ export function App() {
                 </div>
                 <Backups data={stored.data} busy={busy} commit={commit} />
               </>
+            ) : section === "habits" ? (
+              <Habits data={stored.data} busy={busy} commit={commit} />
             ) : section === "vision" ? (
               <Vision data={stored.data} busy={busy} commit={commit} />
             ) : section === "review" ? (
@@ -187,13 +203,19 @@ export function App() {
             <div className="segmented" aria-label="Vista de agenda">
               <button
                 aria-pressed={agendaView === "routine"}
-                onClick={() => transition(() => setAgendaView("routine"))}
+                onClick={() => {
+                  slide(0);
+                  transition(() => setAgendaView("routine"));
+                }}
               >
-                Rutina
+                Mi día
               </button>
               <button
                 aria-pressed={agendaView === "events"}
-                onClick={() => transition(() => setAgendaView("events"))}
+                onClick={() => {
+                  slide(0);
+                  transition(() => setAgendaView("events"));
+                }}
               >
                 Eventos
               </button>
@@ -209,24 +231,11 @@ export function App() {
               />
             )}
           </>
-        ) : tab === "Hábitos" ? (
-          <Habits data={stored.data} busy={busy} commit={commit} />
         ) : (
           <Goals data={stored.data} busy={busy} commit={commit} />
         )}
       </main>
-      <nav className="bottom-nav" aria-label="Navegación principal">
-        {tabs.map((t, i) => (
-          <button
-            key={t}
-            aria-current={tab === t ? "page" : undefined}
-            onClick={() => navigate(t)}
-          >
-            <Icon name={icons[i]} />
-            {t}
-          </button>
-        ))}
-      </nav>
+      <NavBar tabs={tabs} current={tab} onChange={navigate} />
     </div>
   );
 }
