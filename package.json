@@ -15,6 +15,7 @@
     "build:pages": "npm run build -- --base=/mafer2027/"
   },
   "dependencies": {
+    "@fontsource/instrument-serif": "^6.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

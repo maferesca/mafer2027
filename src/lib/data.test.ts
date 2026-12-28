@@ -1,3 +1,9 @@
+import {
+  agendaItems,
+  amountStep,
+  streak,
+} from "../features/dashboard/metrics.ts";
+import { addQuick, parseQuick } from "../features/dashboard/quick.ts";
 import type { Data } from "./data.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -627,4 +633,76 @@ test("bloques antiguos y días personalizados reciben opciones sin perder activi
   assert.deepEqual(dayBlocks(next, "2027-01-04")[0].choices, ["Opción nueva"]);
   assert.equal(dayBlocks(next, "2027-01-11")[0].choices, undefined);
   assert.deepEqual(next.versions, data.versions);
+});
+test("la captura rápida entiende fechas y horas en español", () => {
+  const today = "2026-12-28"; // lunes
+  const read = (text: string) => parseQuick(text, "2027-02-01", today);
+  const cases: [string, string, string, string][] = [
+    ["dentista martes 4pm", "Dentista", "2026-12-29", "16:00"],
+    [
+      "Examen de química el viernes a las 10:30",
+      "Examen de química",
+      "2027-01-01",
+      "10:30",
+    ],
+    ["cine hoy 7 p.m.", "Cine", "2026-12-28", "19:00"],
+    ["cena mañana a las 8 de la noche", "Cena", "2026-12-29", "20:00"],
+    ["café pasado mañana 9 de la mañana", "Café", "2026-12-30", "09:00"],
+    ["viaje 15 de enero", "Viaje", "2027-01-15", ""],
+    ["junta 3/2/2027 a las 5", "Junta", "2027-02-03", "17:00"],
+    ["comprar 3 libretas", "Comprar 3 libretas", "2027-02-01", ""],
+    ["correr en la mañana", "Correr en la mañana", "2027-02-01", ""],
+    ["yoga lunes 12am", "Yoga", "2026-12-28", "00:00"],
+    ["comida sábado mediodía", "Comida", "2027-01-02", "12:00"],
+  ];
+  for (const [text, title, date, time] of cases)
+    assert.deepEqual(read(text), { title, date, time }, text);
+  assert.equal(read("mañana 4pm"), null);
+  assert.equal(read("pagar 31/2")?.title, "Pagar 31/2");
+});
+test("con hora crea un evento y sin hora un pendiente", () => {
+  const event = addQuick(emptyData(), {
+    title: "Cine",
+    date: "2027-01-02",
+    time: "19:00",
+  });
+  assert.equal(agendaItems(event, "2027-01-02")[0].title, "Cine");
+  const task = addQuick(emptyData(), {
+    title: "Pagar",
+    date: "2027-01-02",
+    time: "",
+  });
+  assert.equal(task.plans[0].due, "2027-01-02");
+  assert.equal(task.entries.length, 0);
+});
+test("la racha respeta pausas y no se corta por el día abierto", () => {
+  const habit = {
+    id: "h",
+    name: "Leer",
+    kind: "check" as const,
+    target: 1,
+    unit: "vez",
+    from: "2027-01-01",
+  };
+  const record = (date: string, value: number, paused = false) => ({
+    habitId: "h",
+    date,
+    value,
+    paused,
+  });
+  const data = {
+    ...emptyData(),
+    habits: [habit],
+    habitRecords: [
+      record("2027-01-01", 1),
+      record("2027-01-03", 1),
+      record("2027-01-04", 0, true),
+      record("2027-01-05", 1),
+    ],
+  };
+  assert.equal(streak(data, habit, "2027-01-05"), 2);
+  assert.equal(streak(data, habit, "2027-01-06"), 2);
+  assert.equal(streak(data, habit, "2027-01-07"), 0);
+  assert.equal(amountStep(8), 1);
+  assert.equal(amountStep(2000), 250);
 });

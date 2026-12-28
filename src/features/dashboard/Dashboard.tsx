@@ -1,7 +1,7 @@
 import type { Data } from "../../lib/data";
-import { dueTasks, localDate, putPlan, weekStart } from "../../lib/data";
+import { localDate, weekStart } from "../../lib/data";
 import { moduleActive } from "../workspace/schema";
-import { areas, areaMetric, dailyHabits, nextActivity } from "./metrics";
+import { areas, areaMetric } from "./metrics";
 export function Ring({
   value,
   target,
@@ -76,111 +76,6 @@ export function DateStrip({
         />
       </label>
     </div>
-  );
-}
-export function Today({
-  data,
-  busy,
-  commit,
-  open,
-  date,
-  setDate,
-}: {
-  data: Data;
-  busy: boolean;
-  commit: (data: Data) => Promise<boolean>;
-  open: (id: string) => void;
-  date: string;
-  setDate: (d: string) => void;
-}) {
-  const daily = dailyHabits(data, date);
-  const now = new Date();
-  const time =
-    date === localDate()
-      ? `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`
-      : "00:00";
-  const next = nextActivity(data, date, time);
-  const tasks = dueTasks(data, date);
-  return (
-    <>
-      <p className="eyebrow">
-        {new Date(`${date}T12:00:00`).toLocaleDateString("es-MX", {
-          month: "long",
-          year: "numeric",
-        })}
-      </p>
-      <h1>
-        Tu día, <em>a tu ritmo.</em>
-      </h1>
-      <DateStrip date={date} onChange={setDate} />
-      <button className="daily-hero" onClick={() => open("habits")}>
-        <div>
-          <span className="tag">HÁBITOS DEL DÍA</span>
-          <strong>
-            {daily.target
-              ? `${daily.value} de ${daily.target}`
-              : "Tu primer paso"}
-          </strong>
-          <span>
-            {daily.target ? "completados" : "Añade un hábito"}{" "}
-            <span aria-hidden="true">›</span>
-          </span>
-        </div>
-        <Ring
-          value={daily.value}
-          target={daily.target}
-          label="Hábitos completados"
-        />
-      </button>
-      <section className="next-card">
-        <div className="section-heading">
-          <h2>Lo siguiente</h2>
-          <button className="quiet-button" onClick={() => open("agenda")}>
-            Agenda ›
-          </button>
-        </div>
-        {next ? (
-          <div className="next-activity">
-            <time>{next.time || "Sin hora"}</time>
-            <strong>{next.title}</strong>
-          </div>
-        ) : (
-          <p className="muted">Sin actividades próximas.</p>
-        )}
-      </section>
-      <section>
-        <div className="section-heading">
-          <h2>Por atender</h2>
-          <button className="quiet-button" onClick={() => open("goals")}>
-            Ver todo ›
-          </button>
-        </div>
-        {tasks.length ? (
-          <ul className="focus-tasks">
-            {tasks.slice(0, 3).map((t) => (
-              <li key={t.id}>
-                <button
-                  className="task-check"
-                  disabled={busy}
-                  aria-label={`Completar ${t.title}`}
-                  onClick={() =>
-                    void commit(putPlan(data, { ...t, status: "done" }))
-                  }
-                >
-                  ✓
-                </button>
-                <span>
-                  <strong>{t.title}</strong>
-                  <small>{t.due === date ? "Hoy" : `Desde ${t.due}`}</small>
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted">Nada pendiente para esta fecha.</p>
-        )}
-      </section>
-    </>
   );
 }
 export function LifeAreas({

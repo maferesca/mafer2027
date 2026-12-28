@@ -4,7 +4,10 @@ import { Offline } from "../components/Offline";
 import { load, save } from "../lib/storage";
 import { localDate } from "../lib/data";
 import type { Data, Stored } from "../lib/data";
-import { Today, LifeAreas } from "../features/dashboard/Dashboard";
+import { LifeAreas } from "../features/dashboard/Dashboard";
+import { Today } from "../features/dashboard/Today";
+import { Icon } from "../components/Icon";
+import { useScene } from "../lib/scene";
 import { Routines } from "../features/routines/Routines";
 import { Habits } from "../features/habits/Habits";
 import { Goals } from "../features/goals/Goals";
@@ -13,7 +16,7 @@ import { Workspace } from "../features/workspace/Workspace";
 import { Review } from "../features/workspace/Review";
 const tabs = ["Hoy", "Agenda", "Hábitos", "Metas", "Ámbitos"] as const;
 type Tab = (typeof tabs)[number];
-const symbols = ["◉", "▦", "♡", "⚑", "◌"];
+const icons = ["home", "calendar", "flower", "flag", "grid"] as const;
 export function App() {
   const [selectedArea, setSelectedArea] = useState("learning");
   const [tab, setTab] = useState<Tab>("Hoy");
@@ -25,6 +28,8 @@ export function App() {
   const [date, setDate] = useState(localDate());
   const [agendaView, setAgendaView] = useState("routine");
   const lock = useRef(false);
+  const scene = useScene();
+  const onBeach = !!stored && tab === "Hoy" && !section;
   useEffect(() => {
     void load()
       .then(setStored)
@@ -77,7 +82,7 @@ export function App() {
     }
   }
   return (
-    <div className="app-shell">
+    <div className={onBeach ? "app-shell on-beach" : "app-shell"}>
       <header className="brand">
         <a
           href="#main"
@@ -91,25 +96,7 @@ export function App() {
           aria-label="Abrir ajustes"
           onClick={() => open("preferences")}
         >
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <circle
-              cx="12"
-              cy="12"
-              r="8"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeDasharray="3 3"
-            />
-            <circle
-              cx="12"
-              cy="12"
-              r="3"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            />
-          </svg>
+          <Icon name="settings" />
         </button>
       </header>
       <main id="main">
@@ -182,6 +169,7 @@ export function App() {
             date={date}
             setDate={setDate}
             open={open}
+            scene={scene}
           />
         ) : tab === "Ámbitos" ? (
           <LifeAreas
@@ -232,7 +220,7 @@ export function App() {
             aria-current={tab === t ? "page" : undefined}
             onClick={() => navigate(t)}
           >
-            <span aria-hidden="true">{symbols[i]}</span>
+            <Icon name={icons[i]} />
             {t}
           </button>
         ))}

@@ -1,5 +1,10 @@
-import { dayBlocks, habitProgress, weekStart } from "../../lib/data.ts";
-import type { Data } from "../../lib/data.ts";
+import {
+  dayBlocks,
+  habitProgress,
+  localDate,
+  weekStart,
+} from "../../lib/data.ts";
+import type { Data, Habit } from "../../lib/data.ts";
 import { financeSummary, menuFor, weightedGrade } from "../workspace/schema.ts";
 export const areas = [
   {
@@ -162,12 +167,14 @@ export function areaMetric(
     detail: "Convocatorias y experiencias",
   };
 }
-export function nextActivity(data: Data, date: string, time: string) {
-  const items = [
+/** Rutina y eventos de una fecha, en orden. */
+export function agendaItems(data: Data, date: string) {
+  return [
     ...dayBlocks(data, date).map((x) => ({
       id: x.id,
       title: x.title,
       time: x.time,
+      event: false,
     })),
     ...data.entries
       .filter((x) => x.kind === "event" && x.values.date === date)
@@ -175,7 +182,38 @@ export function nextActivity(data: Data, date: string, time: string) {
         id: x.id,
         title: x.values.title,
         time: x.values.time || "",
+        event: true,
       })),
   ].sort((a, b) => a.time.localeCompare(b.time));
-  return items.find((x) => x.time >= time) ?? null;
+}
+export function nextActivity(data: Data, date: string, time: string) {
+  return agendaItems(data, date).find((x) => x.time >= time) ?? null;
+}
+/** Días seguidos cumplidos. Las pausas no cortan la racha y hoy sigue abierto. */
+export function streak(data: Data, habit: Habit, date: string): number {
+  const records = new Map(
+    data.habitRecords
+      .filter((r) => r.habitId === habit.id)
+      .map((r) => [r.date, r]),
+  );
+  const day = new Date(`${date}T12:00:00`);
+  let count = 0;
+  for (let first = true; localDate(day) >= habit.from; first = false) {
+    const record = records.get(localDate(day));
+    if (!record?.paused) {
+      if (record && record.value >= habit.target) count++;
+      else if (!first) break;
+    }
+    day.setDate(day.getDate() - 1);
+  }
+  return count;
+}
+/** Paso cómodo para sumar cantidades: 1 vaso, 5 min, 250 ml. */
+export function amountStep(target: number): number {
+  if (target <= 1) return target;
+  const steps = [1, 2, 5, 10, 25, 50, 100, 250, 500, 1000];
+  const ideal = target / 8;
+  return steps.reduce((best, s) =>
+    Math.abs(s - ideal) < Math.abs(best - ideal) ? s : best,
+  );
 }

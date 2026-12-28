@@ -101,3 +101,9 @@ Todos los bloques muestran Cambiar actividad, incluso cuando vienen de un archiv
 La navegación usa crossfade y continuidad del título entre un ámbito y su módulo cuando el navegador admite View Transitions. La barra inferior responde al pasar el cursor o seleccionar una pestaña; el desenfoque se limita a transiciones y superficies de fondo. Con Reducir movimiento, los cambios son inmediatos. Los navegadores sin esta API mantienen la navegación normal. Cambiar rápidamente de pestaña cancela la animación anterior y conserva el destino más reciente.
 
 El crossfade captura solo el viewport y anima opacidad, sin filtros ni interpolación de la altura de las páginas. El título compartido usa una sola imagen y solo enlaza títulos visibles con el mismo texto; los títulos diferentes hacen fundido normal. La selección de tarjetas no dispara capturas mientras desplaza el detalle.
+
+## Pantalla de inicio
+
+La playa de Hoy abre una flor por cada hábito diario cumplido. Los colores cambian con la hora (mañana, día, atardecer y noche); el botón junto al contador permite fijarlos y esa preferencia se guarda solo en el dispositivo.
+
+La captura rápida interpreta frases como `dentista martes 4pm`: con hora crea un evento y sin hora un pendiente. Antes de guardar muestra lo que entendió.

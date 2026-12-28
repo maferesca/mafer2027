@@ -1,0 +1,498 @@
+/* Pantalla de inicio: playa, captura rápida, top 3, hábitos y horario. */
+.app-shell {
+  position: relative;
+}
+.on-beach .brand {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  padding: calc(16px + env(safe-area-inset-top)) 24px 0;
+  border: 0;
+  margin: 0;
+  color: var(--on-sky);
+}
+.on-beach .brand a {
+  font-size: 18px;
+}
+.on-beach .brand a span {
+  color: inherit;
+}
+.on-beach .settings-button {
+  background: var(--glass);
+  border-color: transparent;
+}
+.scene {
+  position: relative;
+  margin: 0 -24px;
+  color: var(--on-sky);
+}
+.beach {
+  display: block;
+  width: 100%;
+  aspect-ratio: 390 / 350;
+}
+.scene-text {
+  position: absolute;
+  inset: calc(66px + env(safe-area-inset-top)) 24px auto;
+}
+.scene-text em {
+  color: inherit;
+}
+.scene-text p {
+  margin: 6px 0 0;
+  font-size: var(--text-small);
+}
+.sky-top {
+  stop-color: var(--sky-top);
+}
+.sky-mid {
+  stop-color: var(--sky-mid);
+}
+.sky-low {
+  stop-color: var(--sky-low);
+}
+.sea-far {
+  stop-color: var(--sea-far);
+}
+.sea-near {
+  stop-color: var(--sea-near);
+}
+.sun {
+  fill: var(--sun);
+  transform: translate(var(--sun-x), var(--sun-y));
+}
+.stars {
+  fill: #fff;
+  opacity: 0;
+}
+[data-scene="night"] .stars {
+  opacity: 0.9;
+}
+.clouds {
+  fill: var(--cloud);
+  opacity: 0.75;
+}
+.island {
+  fill: var(--island);
+}
+.island-far {
+  fill: var(--island-far);
+}
+.glints {
+  stroke: var(--glint);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.boat {
+  fill: var(--foam);
+}
+.foam {
+  fill: var(--foam);
+}
+.sand {
+  fill: var(--sand);
+}
+.grass {
+  fill: var(--grass);
+}
+.trunk {
+  fill: var(--trunk);
+}
+.fronds {
+  fill: var(--leaf);
+}
+.leaf-back {
+  fill: var(--leaf-back);
+}
+.coconut {
+  fill: var(--trunk);
+}
+.stem {
+  fill: none;
+  stroke: var(--leaf);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.stem-leaf {
+  fill: var(--leaf);
+}
+.flower-0 {
+  --petal: #f2557a;
+  --heart: #a91f4c;
+}
+.flower-1 {
+  --petal: #fff7ea;
+  --heart: #ffc145;
+}
+.flower-2 {
+  --petal: #ff9a4d;
+  --heart: #d8472f;
+}
+.petal,
+.bud {
+  fill: var(--petal);
+}
+.petal {
+  stroke: var(--heart);
+  stroke-opacity: 0.25;
+  stroke-width: 0.8;
+}
+.heart {
+  fill: var(--heart);
+}
+.stamen {
+  stroke: #ffd766;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.bloom {
+  transform: scale(0);
+}
+.open .bloom {
+  transform: scale(1);
+}
+.open .bud {
+  opacity: 0;
+}
+.scene-bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -26px 0 20px;
+  padding: 4px;
+  background: var(--glass);
+  border-radius: 28px;
+  box-shadow: 0 8px 24px rgba(60, 20, 50, 0.14);
+}
+.scene-bar button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: 600;
+  text-align: left;
+}
+.scene-bar .icon {
+  width: 20px;
+  flex-shrink: 0;
+  color: var(--wine);
+}
+.scene-bar .scene-toggle {
+  background: var(--blush);
+}
+.quick-add > div {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+}
+.quick-add > div:focus-within {
+  outline: 2px solid var(--wine);
+  outline-offset: 2px;
+}
+.quick-add input {
+  flex: 1;
+  width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  padding: 0 14px;
+}
+.quick-add input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.quick-add button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--fill);
+  color: #fff;
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.quick-add button:disabled {
+  background: var(--blush);
+  color: var(--muted);
+  opacity: 1;
+  cursor: default;
+}
+.quick-add p {
+  min-height: 20px;
+  margin: 8px 16px 0;
+  font-size: 13px;
+  color: var(--wine);
+  overflow-wrap: anywhere;
+}
+.today .date-strip {
+  margin: 8px 0 0;
+}
+.date-strip > button[aria-pressed="true"] {
+  background: var(--fill);
+}
+.today .section-heading {
+  margin: 28px 0 10px;
+}
+.today ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.top-three li + li {
+  margin-top: 8px;
+}
+.top-three li button {
+  width: 100%;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+}
+.top-three li:first-child:not(.done) button {
+  background: var(--fill);
+  color: #fff;
+}
+.top-three li button > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.top-three strong {
+  font-weight: 600;
+}
+.top-three small {
+  display: block;
+  font-size: 13px;
+  opacity: 0.85;
+}
+.top-mark {
+  width: 28px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 1;
+}
+.top-three .done strong {
+  text-decoration: line-through;
+  color: var(--muted);
+  font-weight: 400;
+}
+.habit-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.habit-tile {
+  display: flex;
+  flex-direction: column;
+  min-height: 124px;
+  padding: 14px;
+  border: 1.5px solid var(--tint);
+  border-radius: 24px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+}
+.habit-tile.done {
+  background: var(--tint);
+}
+.habit-tile:disabled {
+  cursor: default;
+}
+.tint-0 {
+  --tint: var(--tint-0);
+}
+.tint-1 {
+  --tint: var(--tint-1);
+}
+.tint-2 {
+  --tint: var(--tint-2);
+}
+.tint-3 {
+  --tint: var(--tint-3);
+}
+.habit-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: auto;
+}
+.habit-check {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tint);
+}
+.done .habit-check {
+  background: var(--ink);
+  color: var(--paper);
+}
+.habit-check .icon {
+  width: 20px;
+}
+.habit-streak {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.habit-streak .icon {
+  width: 18px;
+}
+.habit-tile strong {
+  margin-top: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.habit-tile small {
+  margin-top: 2px;
+  font-size: 13px;
+  opacity: 0.8;
+}
+.habit-amount {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+.habit-amount button {
+  flex: 1;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: var(--tint);
+  color: var(--ink);
+  font-weight: 600;
+}
+.habit-amount button:last-child {
+  flex: 2;
+}
+.done .habit-amount button {
+  background: var(--paper);
+}
+.day-plan li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 22px;
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+.day-plan li::before {
+  content: "";
+  position: absolute;
+  left: 71px;
+  top: 19px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--rose);
+}
+.day-plan li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 75px;
+  top: 34px;
+  bottom: -14px;
+  width: 2px;
+  background: var(--line);
+}
+.day-plan .event::before {
+  border-radius: 3px;
+  background: var(--wine);
+}
+.day-plan time {
+  font-size: var(--text-small);
+  line-height: 24px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.day-plan strong {
+  font-weight: 500;
+}
+.day-plan .next strong {
+  font-weight: 700;
+}
+.day-plan .next time {
+  color: var(--wine);
+  font-weight: 700;
+}
+@media (min-width: 700px) {
+  .scene {
+    margin: 0 -32px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bloom {
+    transition: transform 700ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  .bud {
+    transition: opacity 200ms ease;
+  }
+  .sun {
+    transition: transform 900ms ease;
+  }
+  .habit-tile {
+    transition: background-color 250ms ease;
+  }
+}
+/* Los avisos flotan para no empujar la playa bajo el encabezado. */
+.on-beach #main > aside,
+.on-beach .save-notice.error {
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 20;
+  width: min(calc(100% - 32px), 500px);
+  max-width: none;
+  margin: 0;
+  padding: 14px 18px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.on-beach .save-notice.error {
+  top: auto;
+}
+.date-strip .date-more {
+  gap: 0;
+  justify-content: center;
+}
+.date-strip .date-more span {
+  font-size: 11px;
+}
+.date-strip .date-more input {
+  width: 44px;
+  min-height: 40px;
+  height: 40px;
+  display: flex;
+  justify-content: center;
+}
+.date-strip .date-more input::-webkit-calendar-picker-indicator {
+  margin: 0;
+}
