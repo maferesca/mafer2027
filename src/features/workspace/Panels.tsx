@@ -52,44 +52,6 @@ export function Bars({
     </ul>
   );
 }
-export function UniversityPanel({ entries }: { entries: Entry[] }) {
-  const subjects = entries.filter((e) => e.kind === "subject");
-  const semesters = [...new Set(subjects.map((e) => e.values.semester))];
-  const [choice, setChoice] = useState("");
-  const semester = semesters.includes(choice) ? choice : semesters.at(-1);
-  if (!semester) return null;
-  const current = subjects.filter((e) => e.values.semester === semester);
-  const graded = current.filter((e) => e.values.grade !== "");
-  const grade = weightedGrade(entries, semester);
-  return (
-    <section className="panel-card">
-      {semesters.length > 1 ? (
-        <label>
-          Semestre
-          <select value={semester} onChange={(e) => setChoice(e.target.value)}>
-            {semesters.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-      ) : (
-        <h2>Promedio {semester}</h2>
-      )}
-      <p className="big-number">{grade?.toFixed(1) ?? "Sin notas"}</p>
-      <p className="muted">
-        {graded.length} de {current.length} materias con calificación
-      </p>
-      <Bars
-        items={graded.map((e) => ({
-          name: e.values.title,
-          value: Number(e.values.grade),
-        }))}
-        max={100}
-        format={String}
-      />
-    </section>
-  );
-}
 export function LanguagesPanel({
   entries,
   date,

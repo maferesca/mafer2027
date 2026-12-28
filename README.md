@@ -129,3 +129,7 @@ Los campos `pot`, `bill` y `billDate` de un movimiento son opcionales, así que 
 ## Ejercicio, ciclo y ánimo
 
 Salud tiene cuatro vistas. Marcar una rutina marca también el hábito de ejercicio, si existe. El ciclo usa el promedio de los últimos seis ciclos de 15 a 60 días (28 mientras no hay historial) y deja de estimar tras 30 días de retraso; es solo una estimación y no sirve como método anticonceptivo. No se muestra en Hoy. El ánimo del mes usa los mismos registros que la vista Día.
+
+## Entregas y calificaciones
+
+Universidad tiene dos vistas. En Entregas, lo pendiente se ordena por fecha; en Hoy salen los exámenes a siete días y las tareas y proyectos a tres. En Materias, cada evaluación puede llevar porcentaje y calificación (0–100). La calificación necesaria supone que lo que falta del curso completa el 100%. El promedio del semestre usa solo las calificaciones finales, ponderadas por créditos.

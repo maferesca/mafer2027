@@ -158,7 +158,23 @@ export const specs: Record<string, Spec> = {
       text("semester", "Semestre", true),
       num("credits", "Créditos", 0.01),
       num("grade", "Calificación (0–100)", 0, 100, false),
+      { ...num("goal", "Mi meta (0–100)", 0, 100, false), optional: true },
       text("schedule", "Horario"),
+      note,
+    ],
+  },
+  exam: {
+    name: "Tarea o examen",
+    module: "university",
+    fields: [
+      text("title", "Nombre", true),
+      pick("type", "Tipo", ["Tarea", "Examen", "Proyecto"]),
+      ref("subject", "Materia", "subject"),
+      { ...date("due", "¿Para cuándo?"), required: true },
+      { key: "time", label: "Hora", type: "text" },
+      num("weight", "Vale (% de la materia)", 0, 100, false),
+      num("grade", "Calificación (0–100)", 0, 100, false),
+      pick("status", "Estado", ["Pendiente", "Hecho"]),
       note,
     ],
   },
@@ -428,7 +444,7 @@ export function validEntries(value: unknown): value is Entry[] {
     if (e.kind === "period" && e.values.to && e.values.to < e.values.from)
       return false;
     if (
-      e.kind === "event" &&
+      ["event", "exam"].includes(e.kind) &&
       e.values.time &&
       !/^([01]\d|2[0-3]):[0-5]\d$/.test(e.values.time)
     )

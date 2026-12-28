@@ -1368,3 +1368,45 @@ strong.workout {
 .check-list > li:has(> .workout[open]) {
   align-items: flex-start;
 }
+/* Materias y evaluaciones */
+.subject-card p {
+  margin: 8px 0 0;
+}
+.grade-list {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.grade-list li {
+  border-top: 1px solid var(--line);
+}
+.workspace-panel .grade-list button {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.grade-list span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.grade-list small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.grade-list .go {
+  flex: none;
+  color: var(--wine);
+  font-size: 1.4rem;
+  line-height: 1;
+}

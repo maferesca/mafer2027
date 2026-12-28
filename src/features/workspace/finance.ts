@@ -3,7 +3,7 @@ import { cents } from "./schema.ts";
 import type { Entry } from "./schema.ts";
 const at = (date: string) => new Date(`${date}T12:00:00`);
 export const monthOf = (date: string) => date.slice(0, 7);
-const daysBetween = (a: string, b: string) =>
+export const daysBetween = (a: string, b: string) =>
   Math.round((at(b).getTime() - at(a).getTime()) / 86400000);
 /** Suma meses; el 31 se recorta al último día de un mes corto. */
 export function addMonths(date: string, months: number) {

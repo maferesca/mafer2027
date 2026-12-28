@@ -10,6 +10,8 @@ import {
 import type { Data, Habit } from "../../lib/data";
 import { Beach } from "./Beach";
 import { PaymentRow } from "../workspace/FinancePanels";
+import { DeadlineRow } from "../workspace/UniversityPanels";
+import { soonDeadlines } from "../workspace/university";
 import { soonPayments, togglePayment } from "../workspace/finance";
 import { moduleActive } from "../workspace/schema";
 import { Habits } from "../habits/Habits";
@@ -231,6 +233,10 @@ export function Today({
     isToday && moduleActive(data.entries, "finances", date)
       ? soonPayments(data.entries, date)
       : [];
+  const deadlines =
+    isToday && moduleActive(data.entries, "university", date)
+      ? soonDeadlines(data.entries, date)
+      : [];
   const nextId = isToday ? nextActivity(data, date, time)?.id : undefined;
   return (
     <div className="today">
@@ -300,6 +306,38 @@ export function Today({
                   void commit({
                     ...data,
                     entries: togglePayment(data.entries, p, date),
+                  })
+                }
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+      {deadlines.length > 0 && (
+        <section>
+          <div className="section-heading">
+            <h2>Para la uni</h2>
+            <button className="quiet-button" onClick={() => open("university")}>
+              {deadlines.length > 3
+                ? `Ver las ${deadlines.length}`
+                : "Ver todo"}
+            </button>
+          </div>
+          <ul className="check-list payments panel-card">
+            {deadlines.slice(0, 3).map((item) => (
+              <DeadlineRow
+                key={item.id}
+                entries={data.entries}
+                item={item}
+                busy={busy}
+                onDone={() =>
+                  void commit({
+                    ...data,
+                    entries: data.entries.map((x) =>
+                      x.id === item.id
+                        ? { ...x, values: { ...x.values, status: "Hecho" } }
+                        : x,
+                    ),
                   })
                 }
               />

@@ -43,7 +43,12 @@ export function EntryEditor({
       ["date", "time", "recipe", "day", "meal", "pot"].includes(f.key) ||
       (draft.kind === "saving" && f.key === "due") ||
       (draft.kind === "period" && f.key === "to") ||
-      f.key === "exercises"
+      f.key === "exercises" ||
+      (draft.kind === "subject" && f.key === "goal") ||
+      (draft.kind === "exam" && f.key === "subject") ||
+      // La calificación importa al editar; al crear todavía no existe.
+      (draft.kind === "exam" && f.key === "weight") ||
+      (draft.kind === "exam" && f.key === "grade" && !isNew)
     );
   }
   const fields = spec.fields.filter(
@@ -56,7 +61,7 @@ export function EntryEditor({
       ) &&
       !(
         f.key === "status" &&
-        ["saving", "bill", "workout"].includes(draft.kind) &&
+        ["saving", "bill", "workout", "exam"].includes(draft.kind) &&
         isNew
       ) &&
       !(
@@ -205,9 +210,12 @@ export function EntryEditor({
                   ["Próxima", 7],
                 ]
               : [
-                  ["Ayer", -1],
+                  ...(draft.kind === "exam" ? [] : [["Ayer", -1]]),
                   ["Hoy", 0],
-                  ...(draft.kind === "event" ? [["Mañana", 1]] : []),
+                  ...(["event", "exam"].includes(draft.kind)
+                    ? [["Mañana", 1]]
+                    : []),
+                  ...(draft.kind === "exam" ? [["En una semana", 7]] : []),
                 ]
             ).map(([label, offset]) => (
               <button

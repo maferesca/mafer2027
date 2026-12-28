@@ -23,6 +23,12 @@ import {
   healthViews,
 } from "./HealthPanels";
 import { toggleWorkout } from "./workouts";
+import {
+  DeadlinesPanel,
+  SubjectsPanel,
+  universityViews,
+} from "./UniversityPanels";
+import { deadlineText, sortDeadlines } from "./university";
 import { Habits } from "../habits/Habits";
 import { isHabitArea, waterHabit } from "../habits/areas";
 import { amountStep } from "../dashboard/metrics";
@@ -37,7 +43,6 @@ import {
   HomePanel,
   LanguagesPanel,
   ProjectsPanel,
-  UniversityPanel,
 } from "./Panels";
 import type { Entry } from "./schema";
 import { DragGhost, Grip, UndoBar, useUndo } from "../../components/Drag";
@@ -69,7 +74,6 @@ export function Workspace({
   const [draft, setDraft] = useState<Entry | null>(null);
   const [error, setError] = useState("");
   const [date, setDate] = useState(localDate());
-  const [semester, setSemester] = useState("");
   const [filter, setFilter] = useState("all");
   const [limit, setLimit] = useState(10);
   const [undo, setUndo] = useUndo();
@@ -272,7 +276,7 @@ export function Workspace({
   const panel = { entries: data.entries, date, busy };
   const when = (e: Entry) =>
     e.values.date || e.values.week || e.values.due || e.values.from || "";
-  const shown = entries
+  const sorted = entries
     .filter((e) => filter === "all" || e.kind === filter)
     .reverse()
     .sort((a, b) =>
@@ -280,6 +284,7 @@ export function Workspace({
         ? a.values.time.localeCompare(b.values.time)
         : when(b).localeCompare(when(a)),
     );
+  const shown = view === "due" ? sortDeadlines(sorted, localDate()) : sorted;
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart(date), i));
   const record = (e: Entry) => {
     const flag = doneFlags[e.kind];
@@ -318,7 +323,7 @@ export function Workspace({
         <details>
           <summary>
             <strong>{e.values.title}</strong>
-            <small>{recordLine(e)}</small>
+            <small>{recordLine(e, data.entries)}</small>
           </summary>
           {specs[e.kind].fields
             .filter((f) => f.key !== "title" && !f.hidden && e.values[f.key])
@@ -405,7 +410,7 @@ export function Workspace({
         <MonthNav date={date} onChange={setDate} />
       )}
       {(views
-        ? main || view === "workouts"
+        ? (main && module !== "university") || view === "workouts"
         : ["food", "home", "calendar", "languages", "health"].includes(
             module,
           )) && (
@@ -430,7 +435,26 @@ export function Workspace({
       )}
       {finances && view === "bills" && <BillsPanel {...panel} save={save} />}
       {finances && view === "months" && <MonthsPanel {...panel} />}
-      {module === "university" && <UniversityPanel entries={data.entries} />}
+      {view === "due" && <DeadlinesPanel entries={data.entries} />}
+      {view === "subjects" && (
+        <SubjectsPanel
+          entries={data.entries}
+          busy={busy}
+          onAdd={(subject) =>
+            create("exam", { type: "Examen", subject: subject.id })
+          }
+          onEdit={(entry) => edit(structuredClone(entry))}
+          onFinal={(subject, grade) =>
+            save(
+              data.entries.map((x) =>
+                x.id === subject.id
+                  ? { ...x, values: { ...x.values, grade } }
+                  : x,
+              ),
+            )
+          }
+        />
+      )}
       {module === "languages" && <LanguagesPanel {...panel} />}
       {view === "workouts" && (
         <WorkoutsPanel
@@ -513,10 +537,10 @@ export function Workspace({
           onSave={(entry) =>
             persist({
               ...data,
-              entries: [
-                ...data.entries.filter((x) => x.id !== entry.id),
-                entry,
-              ],
+              // Editar conserva el lugar del registro.
+              entries: data.entries.some((x) => x.id === entry.id)
+                ? data.entries.map((x) => (x.id === entry.id ? entry : x))
+                : [...data.entries, entry],
             })
           }
         />
@@ -524,7 +548,7 @@ export function Workspace({
       {error && <p role="alert">{error}</p>}
       {entries.length > 0 && !calendar && (
         <div className="section-heading">
-          <h2>Registros</h2>
+          <h2>{view === "due" ? "Tareas y exámenes" : "Registros"}</h2>
           {kinds.length > 1 && (
             <select
               className="record-filter"
@@ -611,6 +635,10 @@ const pageViews: Record<
     bills: { name: financeViews.bills, kinds: ["bill"] },
     months: { name: financeViews.months, kinds: [] },
   },
+  university: {
+    due: { name: universityViews.due, kinds: ["exam"] },
+    subjects: { name: universityViews.subjects, kinds: ["subject"] },
+  },
   health: {
     day: { name: healthViews.day, kinds: ["health"] },
     workouts: { name: healthViews.workouts, kinds: ["workout"] },
@@ -641,8 +669,9 @@ function dayName(date: string) {
 const doneFlags: Record<string, [string, string] | undefined> = {
   shopping: ["Por comprar", "Comprado"],
   projectTask: ["Pendiente", "Hecho"],
+  exam: ["Pendiente", "Hecho"],
 };
-function recordLine(e: Entry): string {
+function recordLine(e: Entry, entries: Entry[]): string {
   const v = e.values;
   const parts: Record<string, string[]> = {
     movement: [money(Math.round(Number(v.amount) * 100)), v.type],
@@ -655,6 +684,12 @@ function recordLine(e: Entry): string {
     ],
     workout: [v.status],
     bill: [money(Math.round(Number(v.amount) * 100)), v.every, v.status],
+    exam: [
+      entries.find((x) => x.id === v.subject)?.values.title ?? "",
+      v.type,
+      v.due && deadlineText(e, localDate(), shortDate(v.due)),
+      v.grade && `Calificación ${v.grade}`,
+    ],
     subject: [v.semester, v.grade && `Calificación ${v.grade}`],
     menu: [v.meal, v.date ? "" : v.day],
     chore: [v.day],
@@ -666,7 +701,7 @@ function recordLine(e: Entry): string {
   const day = v.date || v.due || v.week || v.from;
   return [
     ...(parts[e.kind] ?? [specs[e.kind].name]),
-    !["event", "period"].includes(e.kind) && day ? shortDate(day) : "",
+    !["event", "period", "exam"].includes(e.kind) && day ? shortDate(day) : "",
   ]
     .filter(Boolean)
     .join(" · ");

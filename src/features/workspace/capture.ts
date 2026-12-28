@@ -28,6 +28,8 @@ export function completeEntry(entry: Entry, entries: Entry[]): Entry {
   }
   if (entry.kind === "movement" && values.type !== "Gasto")
     values.category = "Otros";
+  // Si ya tiene calificación, ya se entregó.
+  if (entry.kind === "exam" && values.grade) values.status = "Hecho";
   if (entry.kind === "movement") {
     // Solo el ahorro va a un frasco y solo un gasto paga un pago fijo.
     if (!values.pot || !/ahorro/i.test(values.type)) delete values.pot;

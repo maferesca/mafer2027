@@ -1074,3 +1074,109 @@ test("marcar una rutina marca una sola vez el hábito de ejercicio", async () =>
   assert.deepEqual([data.entries.length, value(data)], [2, 0]);
   assert.deepEqual(parseBackup(backupText(data)), data);
 });
+
+test("entregas y calificación necesaria", async () => {
+  const u = await import("../features/workspace/university.ts");
+  const { validEntries } = await import("../features/workspace/schema.ts");
+  const { completeEntry } = await import("../features/workspace/capture.ts");
+  const subject = (extra: Record<string, string> = {}) => ({
+    id: "s",
+    kind: "subject",
+    values: {
+      title: "Cálculo",
+      semester: "2027-1",
+      credits: "8",
+      grade: "",
+      schedule: "",
+      notes: "",
+      ...extra,
+    },
+  });
+  const exam = (id: string, extra: Record<string, string> = {}) => ({
+    id,
+    kind: "exam",
+    values: {
+      title: id,
+      type: "Examen",
+      subject: "s",
+      due: "2027-02-10",
+      time: "",
+      weight: "",
+      grade: "",
+      status: "Pendiente",
+      notes: "",
+      ...extra,
+    },
+  });
+  const s = subject({ goal: "90" });
+  const need = (...list: ReturnType<typeof exam>[]) =>
+    u.gradeSummary([s, ...list], s);
+  // Los registros anteriores no tienen meta y siguen siendo válidos.
+  assert.equal(validEntries([subject()]), true);
+  assert.equal(
+    validEntries([s, exam("a", { weight: "30", grade: "80" })]),
+    true,
+  );
+  assert.equal(validEntries([s, exam("a", { subject: "otra" })]), false);
+  assert.equal(validEntries([s, exam("a", { weight: "101" })]), false);
+  assert.equal(validEntries([s, exam("a", { time: "25:00" })]), false);
+  // Sin porcentaje se muestra, pero no cambia el cálculo.
+  const blank = need(exam("a", { grade: "50" }), exam("b", { type: "Tarea" }));
+  assert.deepEqual(
+    [blank.items.length, blank.current, blank.needed],
+    [1, null, 90],
+  );
+  // (90 - 24) / 70 = 94.28…, redondeado hacia arriba.
+  const one = need(
+    exam("a", { weight: "30", grade: "80" }),
+    exam("b", { weight: "70" }),
+  );
+  assert.equal(u.gradeText(one.needed!, true), "94.3");
+  assert.equal(one.current, 80);
+  const lost = need(exam("a", { weight: "50", grade: "60" }));
+  assert.ok(lost.needed! > 100);
+  assert.equal(lost.best, 80);
+  const sure = need(exam("a", { weight: "95", grade: "100" }));
+  assert.equal(sure.needed, 0);
+  const thirds = need(
+    ...["33.33", "33.33", "33.34"].map((weight, i) =>
+      exam(`t${i}`, { weight, grade: "90" }),
+    ),
+  );
+  assert.deepEqual([thirds.closed, thirds.excess], [true, false]);
+  assert.equal(u.gradeText(thirds.current!), "90");
+  assert.equal(
+    need(exam("a", { weight: "60" }), exam("b", { weight: "60" })).excess,
+    true,
+  );
+  assert.equal(
+    completeEntry(exam("a", { grade: "0" }), []).values.status,
+    "Hecho",
+  );
+
+  const today = "2027-02-05";
+  const list = [
+    exam("lejos", { type: "Tarea", due: "2027-02-09" }),
+    exam("examen", { due: "2027-02-12" }),
+    exam("tarea", { type: "Tarea", due: "2027-02-08" }),
+    exam("atrasada", { type: "Tarea", due: "2027-02-01" }),
+    exam("pasado", { due: "2027-02-01" }),
+    exam("hecha", { due: "2027-02-06", status: "Hecho" }),
+  ];
+  const ids = (x: { id: string }[]) => x.map((e) => e.id);
+  assert.deepEqual(ids(u.soonDeadlines(list, today)), [
+    "atrasada",
+    "tarea",
+    "examen",
+  ]);
+  assert.deepEqual(ids(u.sortDeadlines(list, today)), [
+    "atrasada",
+    "tarea",
+    "lejos",
+    "examen",
+    "hecha",
+    "pasado",
+  ]);
+  assert.equal(u.deadlineText(list[1], today, "12 feb"), "En 7 días, 12 feb");
+  assert.equal(u.deadlineText(list[4], today, "1 feb"), "Fue el 1 feb");
+});
