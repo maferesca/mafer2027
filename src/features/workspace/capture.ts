@@ -1,4 +1,6 @@
-import type { Entry } from "./schema";
+import { localDate } from "../../lib/data.ts";
+import { dayOf } from "./menu.ts";
+import type { Entry } from "./schema.ts";
 export const moduleLabels: Record<string, string> = {
   projects: "Proyectos",
   finances: "Finanzas",
@@ -25,6 +27,16 @@ export function completeEntry(entry: Entry, entries: Entry[]): Entry {
     if (entry.kind === "choreDone")
       values.title =
         entries.find((e) => e.id === values.chore)?.values.title ?? "";
+  }
+  if (entry.kind === "chore" && values.every) {
+    const today = localDate();
+    if (values.every === "Cada día") values.day = "Diario";
+    else if (values.every === "Cada semana") {
+      if (values.day === "Diario") values.day = dayOf(today);
+    } else if (values.from) values.day = dayOf(values.from);
+    // Sin fecha visible, una tarea nueva empieza hoy y no debe lo de antes.
+    if (["Cada día", "Cada semana"].includes(values.every))
+      if (values.from > today) values.from = today;
   }
   if (entry.kind === "movement" && values.type !== "Gasto")
     values.category = "Otros";

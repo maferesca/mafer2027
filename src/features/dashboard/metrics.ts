@@ -7,6 +7,7 @@ import {
   weekStart,
 } from "../../lib/data.ts";
 import type { Data, Habit } from "../../lib/data.ts";
+import { tasksOn } from "../workspace/home.ts";
 import { financeSummary, menuFor, weightedGrade } from "../workspace/schema.ts";
 import {
   averageText,
@@ -89,30 +90,10 @@ export function areaMetric(
       detail: "Menú para esta fecha",
     };
   if (id === "home") {
-    const day = [
-      "Domingo",
-      "Lunes",
-      "Martes",
-      "Miércoles",
-      "Jueves",
-      "Viernes",
-      "Sábado",
-    ][new Date(`${date}T12:00:00`).getDay()];
-    const chores = e.filter(
-      (x) =>
-        x.kind === "chore" &&
-        (x.values.day === "Diario" || x.values.day === day),
-    );
+    const tasks = tasksOn(e, date);
     return {
-      value: chores.filter((c) =>
-        e.some(
-          (x) =>
-            x.kind === "choreDone" &&
-            x.values.chore === c.id &&
-            x.values.date === date,
-        ),
-      ).length,
-      target: chores.length,
+      value: tasks.filter((t) => t.done).length,
+      target: tasks.length,
       label: "tareas hechas",
       detail: "Tareas programadas para esta fecha",
     };

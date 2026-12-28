@@ -1385,3 +1385,68 @@ test("mover comidas solo cambia esas fechas y conserva el menú semanal", async 
     null,
   );
 });
+
+test("las tareas del hogar se repiten, se mueven y quedan pendientes", async () => {
+  const h = await import("../features/workspace/home.ts");
+  const { validEntries } = await import("../features/workspace/schema.ts");
+  const chore = (id: string, values: Record<string, string>) => ({
+    id,
+    kind: "chore",
+    values: { title: id, day: "Lunes", notes: "", ...values },
+  });
+  const old = chore("ropa", {});
+  const daily = chore("plantas", { day: "Diario" });
+  const half = chore("sábanas", {
+    every: "Cada 2 semanas",
+    from: "2027-01-05",
+    day: "Martes",
+  });
+  const month = chore("refri", {
+    every: "Cada mes",
+    from: "2027-01-31",
+    day: "Domingo",
+  });
+  const base: Data["entries"] = [old, daily, half, month];
+  assert.equal(validEntries(base), true);
+  assert.equal(validEntries([chore("x", { every: "Cada mes" })]), false);
+  const on = (list: Data["entries"], day: string) =>
+    h.tasksOn(list, day).map((t) => t.chore.id);
+  assert.deepEqual(on(base, "2027-01-04"), ["ropa", "plantas"]);
+  assert.deepEqual(on(base, "2027-01-05"), ["plantas", "sábanas"]);
+  assert.deepEqual(on(base, "2027-01-12"), ["plantas"]);
+  assert.deepEqual(on(base, "2027-01-19"), ["plantas", "sábanas"]);
+  // El 31 se recorta en febrero.
+  assert.deepEqual(on(base, "2027-02-28"), ["plantas", "refri"]);
+
+  // Mover solo cambia esa vez.
+  const mon = h.findTask(base, h.taskKey("ropa", "2027-01-04"))!;
+  let list = h.moveTask(base, mon, "2027-01-06");
+  assert.equal(validEntries(list), true);
+  assert.deepEqual(on(list, "2027-01-04"), ["plantas"]);
+  assert.deepEqual(on(list, "2027-01-06"), ["ropa", "plantas"]);
+  assert.deepEqual(on(list, "2027-01-11"), ["ropa", "plantas"]);
+  const moved = h.findTask(list, mon.key)!;
+  assert.deepEqual(h.moveTask(list, moved, "2027-01-04"), base);
+
+  // Pendientes: una tarea anterior sin historial no debe nada.
+  const late = (l: Data["entries"], today: string) =>
+    h.pendingTasks(l, today).map((t) => [t.chore.id, t.on]);
+  assert.deepEqual(late(base, "2027-01-08"), [["sábanas", "2027-01-05"]]);
+  list = h.toggleTask(list, moved, "2027-01-07");
+  assert.equal(validEntries(list), true);
+  assert.equal(list.at(-1)!.values.on, "2027-01-07");
+  assert.deepEqual(late(list, "2027-01-12"), [
+    ["sábanas", "2027-01-05"],
+    ["ropa", "2027-01-11"],
+  ]);
+  // Lo pasado a más adelante no está pendiente; al volver a tocar se olvida.
+  const sheets = h.pendingTasks(list, "2027-01-12")[0];
+  assert.deepEqual(late(h.moveTask(list, sheets, "2027-01-16"), "2027-01-12"), [
+    ["ropa", "2027-01-11"],
+  ]);
+  assert.deepEqual(late(base, "2027-01-19"), []);
+  assert.equal(h.nextTask(base, month, "2027-01-02"), "2027-01-31");
+  const fresh = chore("nueva", { every: "Cada semana", from: "2027-01-06" });
+  assert.deepEqual(late([fresh], "2027-01-06"), []);
+  assert.deepEqual(late([fresh], "2027-01-12"), [["nueva", "2027-01-11"]]);
+});

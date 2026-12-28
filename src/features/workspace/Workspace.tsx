@@ -45,6 +45,9 @@ import {
   slotKey,
 } from "./menu";
 import type { Slot } from "./menu";
+import { CleaningWeek, homeViews } from "./HomePanels";
+import { findTask, moveTask, nextTask, rhythm, toggleTask } from "./home";
+import type { Task } from "./home";
 import { Habits } from "../habits/Habits";
 import { isHabitArea, waterHabit } from "../habits/areas";
 import { amountStep } from "../dashboard/metrics";
@@ -53,12 +56,7 @@ import type { Water } from "./Panels";
 import { DateStrip } from "../../components/DateStrip";
 import { Icon } from "../../components/Icon";
 import { money, shortDate } from "../../lib/format";
-import {
-  HealthPanel,
-  HomePanel,
-  LanguagesPanel,
-  ProjectsPanel,
-} from "./Panels";
+import { HealthPanel, LanguagesPanel, ProjectsPanel } from "./Panels";
 import type { Entry } from "./schema";
 import { DragGhost, Grip, UndoBar, useUndo } from "../../components/Drag";
 import { moveActivity } from "../routines/move";
@@ -95,7 +93,10 @@ export function Workspace({
   const [undo, setUndo] = useUndo();
   const { dragging, ghost, start } = useDrag((id, _, target) => {
     if (view === "menu") void dropMeal(parseSlot(id), mealTarget(id, target));
-    else if ("date" in target) void moveEvent(id, target.date);
+    else if ("date" in target) {
+      if (view === "cleaning") void dropTask(id, target.date);
+      else void moveEvent(id, target.date);
+    }
   });
   // Sobre la tira de días se conserva la misma comida.
   function mealTarget(id: string, target: Target): Slot {
@@ -106,7 +107,10 @@ export function Workspace({
   const calendar = module === "calendar";
   const target = dragging?.target;
   const over = target && "date" in target ? target.date : "";
-  const from = data.entries.find((e) => e.id === dragging?.id)?.values.date;
+  const from =
+    view === "cleaning"
+      ? dragging && findTask(data.entries, dragging.id)?.on
+      : data.entries.find((e) => e.id === dragging?.id)?.values.date;
   function ghostText() {
     if (view !== "menu") {
       if (!over) return "Suelta en un día";
@@ -153,6 +157,11 @@ export function Workspace({
       values.from = localDate();
       values.every = "Mensual";
       values.category = "Renta y servicios";
+    }
+    if (kind === "chore") {
+      values.every = "Cada semana";
+      values.day = dayOf(date);
+      values.from = localDate();
     }
     if (kind === "language") {
       values.minutes = "30";
@@ -214,6 +223,25 @@ export function Workspace({
         "Primero agrega recetas y elígelas en tu menú de los próximos 7 días.",
       );
   }
+  async function dropTask(key: string, day: string) {
+    const task = findTask(data.entries, key);
+    if (!task || task.on === day) return;
+    const next = moveTask(data.entries, task, day);
+    if (await persist({ ...data, entries: next }))
+      setUndo({
+        before: data,
+        text: `${task.chore.values.title} pasó al ${shortDate(day)}`,
+      });
+  }
+  async function markTask(task: Task) {
+    const next = toggleTask(data.entries, task, localDate());
+    const { title } = task.chore.values;
+    if (await persist({ ...data, entries: next }))
+      setUndo({
+        before: data,
+        text: task.done ? `${title} sigue pendiente` : `${title}, listo`,
+      });
+  }
   /** Cambia una comida de lugar y permite deshacerlo. */
   async function dropMeal(from: Slot, to: Slot) {
     const title = mealAt(data.entries, from)?.values.title;
@@ -268,17 +296,26 @@ export function Workspace({
     );
   };
   function remove(entry: Entry) {
-    const linked = data.entries.some((x) =>
+    const links = data.entries.filter((x) =>
       specs[x.kind].fields.some((f) => f.ref && x.values[f.key] === entry.id),
     );
+    // Lo que anota la app sola se va con su tarea.
+    const own = links.filter((x) => automatic.includes(x.kind));
+    const linked = links.length > own.length;
     if (linked) {
       setError(
         "Este registro tiene elementos vinculados. Edita o elimina esos vínculos antes de borrarlo.",
       );
       return;
     }
-    if (window.confirm("¿Eliminar este registro?"))
-      save(data.entries.filter((x) => x.id !== entry.id));
+    if (
+      window.confirm(
+        own.length
+          ? "¿Eliminar este registro? También se borra su historial."
+          : "¿Eliminar este registro?",
+      )
+    )
+      save(data.entries.filter((x) => x !== entry && !own.includes(x)));
   }
   const glass = module === "health" ? waterHabit(data, date) : undefined;
   function water(): Water | null {
@@ -574,7 +611,30 @@ export function Workspace({
           }}
         />
       )}
-      {module === "home" && <HomePanel {...panel} save={save} />}
+      {view === "cleaning" && (
+        <CleaningWeek
+          entries={data.entries}
+          week={week}
+          date={date}
+          busy={busy}
+          over={over}
+          lifted={dragging?.id ?? ""}
+          dayName={dayName}
+          onToggle={(task) => void markTask(task)}
+          onGrip={(e, task) => start(e, task.key, task.chore.values.title)}
+          onMove={(key, task) => {
+            const step = {
+              ArrowLeft: -1,
+              ArrowUp: -1,
+              ArrowRight: 1,
+              ArrowDown: 1,
+            }[key.key];
+            if (!step) return;
+            key.preventDefault();
+            void dropTask(task.key, addDays(task.on, step));
+          }}
+        />
+      )}
       {isHabitArea(module) && main && (
         <Habits
           data={data}
@@ -628,13 +688,11 @@ export function Workspace({
             + Sesión
           </button>
         ) : (
-          kinds
-            .filter((k) => k !== "choreDone")
-            .map((k) => (
-              <button disabled={busy} key={k} onClick={() => create(k)}>
-                + {specs[k].name}
-              </button>
-            ))
+          (view === "cleaning" ? ["chore"] : kinds).map((k) => (
+            <button disabled={busy} key={k} onClick={() => create(k)}>
+              + {specs[k].name}
+            </button>
+          ))
         )}
       </div>
       {draft && (
@@ -680,7 +738,9 @@ export function Workspace({
                   ? "Tu lista"
                   : view === "recipes"
                     ? "Tus recetas"
-                    : "Registros"}
+                    : view === "chores"
+                      ? "Tus tareas"
+                      : "Registros"}
           </h2>
           {kinds.length > 1 && (
             <select
@@ -771,6 +831,10 @@ const pageViews: Record<
     shopping: { name: foodViews.shopping, kinds: ["shopping"] },
     recipes: { name: foodViews.recipes, kinds: ["recipe"] },
   },
+  home: {
+    cleaning: { name: homeViews.cleaning, kinds: [] },
+    chores: { name: homeViews.chores, kinds: ["chore"] },
+  },
   languages: {
     practice: { name: languageViews.practice, kinds: ["language"] },
     words: { name: languageViews.words, kinds: ["word"] },
@@ -816,6 +880,13 @@ const count = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 const slotName = ({ date, meal }: Slot) =>
   `${meal.toLowerCase()} del ${dayName(date).toLowerCase()}`;
+/** Registros que la app crea sola y que no se ven en las listas. */
+const automatic = ["choreDone", "choreMove"];
+function nextChore(entries: Entry[], chore: Entry) {
+  if (rhythm(chore) === "Cada día") return "";
+  const next = nextTask(entries, chore, localDate());
+  return next ? `Próxima, ${shortDate(next)}` : "";
+}
 function recordLine(e: Entry, entries: Entry[]): string {
   const v = e.values;
   const parts: Record<string, string[]> = {
@@ -847,7 +918,11 @@ function recordLine(e: Entry, entries: Entry[]): string {
       ),
     ],
     menu: [v.meal, v.date ? "" : v.day],
-    chore: [v.day],
+    chore: [
+      rhythm(e),
+      rhythm(e) === "Cada semana" ? v.day : "",
+      nextChore(entries, e),
+    ],
     project: [v.stage],
     projectTask: [v.status],
     opportunity: [v.status],
@@ -856,7 +931,9 @@ function recordLine(e: Entry, entries: Entry[]): string {
   const day = v.date || v.due || v.week || v.from;
   return [
     ...(parts[e.kind] ?? [specs[e.kind].name]),
-    !["event", "period", "exam"].includes(e.kind) && day ? shortDate(day) : "",
+    !["event", "period", "exam", "chore"].includes(e.kind) && day
+      ? shortDate(day)
+      : "",
   ]
     .filter(Boolean)
     .join(" · ");

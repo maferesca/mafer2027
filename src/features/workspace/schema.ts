@@ -294,7 +294,16 @@ export const specs: Record<string, Spec> = {
     module: "home",
     fields: [
       text("title", "Tarea", true),
-      pick("day", "Repetir", [
+      {
+        ...pick("every", "¿Cada cuándo?", [
+          "Cada día",
+          "Cada semana",
+          "Cada 2 semanas",
+          "Cada mes",
+        ]),
+        optional: true,
+      },
+      pick("day", "¿Qué día?", [
         "Lunes",
         "Martes",
         "Miércoles",
@@ -304,7 +313,19 @@ export const specs: Record<string, Spec> = {
         "Domingo",
         "Diario",
       ]),
+      { ...date("from", "Primera vez"), optional: true },
       note,
+    ],
+  },
+  // Una vez de la tarea que se pasó a otro día.
+  choreMove: {
+    name: "Cambio de día",
+    module: "home",
+    fields: [
+      text("title", "Nombre", true),
+      { ...ref("chore", "Tarea", "chore"), required: true },
+      { ...date("date", "Tocaba"), required: true },
+      { ...date("to", "Se hace"), required: true },
     ],
   },
   choreDone: {
@@ -315,6 +336,7 @@ export const specs: Record<string, Spec> = {
       { ...ref("chore", "Tarea", "chore"), required: true },
       { ...date("date", "Fecha realizada"), required: true },
       note,
+      { ...date("on", "Se hizo"), optional: true, hidden: true },
     ],
   },
   budget: {
@@ -474,6 +496,12 @@ export function validEntries(value: unknown): value is Entry[] {
       )
         return false;
     }
+    if (
+      e.kind === "chore" &&
+      ["Cada 2 semanas", "Cada mes"].includes(e.values.every) &&
+      !e.values.from
+    )
+      return false;
     if (e.kind === "period" && e.values.to && e.values.to < e.values.from)
       return false;
     if (

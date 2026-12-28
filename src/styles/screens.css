@@ -1589,3 +1589,20 @@ strong.workout {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+/* Limpieza por semana */
+.chores .check-text {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  align-self: center;
+  padding: 8px 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.chores .check-text strong {
+  display: block;
+  font-weight: 500;
+}
+.chores .check-text small {
+  color: var(--muted);
+}

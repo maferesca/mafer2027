@@ -3,6 +3,7 @@ import { localDate, weekStart } from "../../lib/data";
 import type { Entry, Field } from "./schema";
 import { specs } from "./schema";
 import { completeEntry, moduleLabels } from "./capture";
+import { rhythm } from "./home";
 import { dayOf } from "./menu";
 import { semesterKey, semesterNames } from "./university";
 export function EntryEditor({
@@ -18,10 +19,16 @@ export function EntryEditor({
   onSave: (entry: Entry) => Promise<boolean>;
   onCancel: () => void;
 }) {
-  const [draft, setDraft] = useState<Entry>(initial);
+  const [draft, setDraft] = useState<Entry>(() =>
+    initial.kind === "chore"
+      ? { ...initial, values: { ...initial.values, every: rhythm(initial) } }
+      : initial,
+  );
   const [error, setError] = useState("");
   const spec = specs[draft.kind];
   const isNew = !entries.some((e) => e.id === initial.id);
+  const dated = (every: string) =>
+    ["Cada 2 semanas", "Cada mes"].includes(every);
   const autoTitle = [
     "movement",
     "budget",
@@ -35,6 +42,11 @@ export function EntryEditor({
       const recipe = entries.find((e) => e.id === value);
       if (recipe) values.title = recipe.values.title;
     }
+    if (draft.kind === "chore" && key === "every") {
+      if (value === "Cada semana" && values.day === "Diario")
+        values.day = dayOf(localDate());
+      if (dated(value) && !values.from) values.from = localDate();
+    }
     setDraft({ ...draft, values });
     setError("");
   }
@@ -46,6 +58,7 @@ export function EntryEditor({
       (draft.kind === "saving" && f.key === "due") ||
       (draft.kind === "period" && f.key === "to") ||
       f.key === "exercises" ||
+      (draft.kind === "chore" && ["every", "from"].includes(f.key)) ||
       (draft.kind === "subject" && f.key === "grade") ||
       (draft.kind === "subject" && f.key === "goal" && !isNew) ||
       (draft.kind === "semester" && f.key === "credits") ||
@@ -58,6 +71,11 @@ export function EntryEditor({
   const fields = spec.fields.filter(
     (f) =>
       !f.hidden &&
+      !(
+        draft.kind === "chore" &&
+        ((f.key === "day" && draft.values.every !== "Cada semana") ||
+          (f.key === "from" && !dated(draft.values.every)))
+      ) &&
       !(draft.kind === "menu" && f.key === "day" && draft.values.date) &&
       !(
         f.key === "pot" &&
@@ -81,7 +99,9 @@ export function EntryEditor({
     secondary = fields.filter((f) => !isPrimary(f));
   function render(f: Field) {
     const value = draft.values[f.key] ?? "";
-    const required = f.required && !(f.key === "title" && autoTitle);
+    const required =
+      (draft.kind === "chore" && f.key === "from") ||
+      (f.required && !(f.key === "title" && autoTitle));
     const id = `entry-${f.key}`;
     if (draft.kind === "menu" && f.key === "date")
       return (
@@ -130,19 +150,21 @@ export function EntryEditor({
         <fieldset className="choice-field" key={f.key}>
           <legend>{f.label}</legend>
           <div className="option-cards">
-            {f.options.map((o) => (
-              <label key={o}>
-                <input
-                  type="radio"
-                  name={id}
-                  checked={value === o}
-                  required={required}
-                  onChange={() => change(f.key, o)}
-                  value={o}
-                />
-                <span>{f.key === "module" ? (moduleLabels[o] ?? o) : o}</span>
-              </label>
-            ))}
+            {f.options
+              .filter((o) => !(draft.kind === "chore" && o === "Diario"))
+              .map((o) => (
+                <label key={o}>
+                  <input
+                    type="radio"
+                    name={id}
+                    checked={value === o}
+                    required={required}
+                    onChange={() => change(f.key, o)}
+                    value={o}
+                  />
+                  <span>{f.key === "module" ? (moduleLabels[o] ?? o) : o}</span>
+                </label>
+              ))}
           </div>
         </fieldset>
       );
@@ -261,7 +283,7 @@ export function EntryEditor({
               : [
                   ...(draft.kind === "exam" ? [] : [["Ayer", -1]]),
                   ["Hoy", 0],
-                  ...(["event", "exam"].includes(draft.kind)
+                  ...(["event", "exam", "chore"].includes(draft.kind)
                     ? [["Mañana", 1]]
                     : []),
                   ...(draft.kind === "exam" ? [["En una semana", 7]] : []),

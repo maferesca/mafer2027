@@ -141,3 +141,7 @@ Idiomas tiene dos vistas. En Palabras, cada acierto espacia el repaso (1, 3, 7, 
 ## Menú de la semana
 
 Arrastrar una comida solo cambia esas fechas; lo que se repite cada semana se conserva. Un día en que se quita lo semanal se guarda con el campo opcional `skip`. La lista de compras junta los ingredientes de siete días desde hoy y, al repetirla, retira lo pendiente que ya no está en el menú sin volver a pedir lo comprado.
+
+## Limpieza por semana
+
+En Hogar, una tarea puede tocar cada día, semana, dos semanas o mes. Arrastrarla crea un `choreMove` que solo cambia esa vez. Lo no hecho aparece como pendiente hasta que se marca, se mueve o vuelve a tocar; las tareas anteriores sin fecha de inicio cuentan desde la primera vez que se marcaron. Al borrar una tarea se borra también su historial.
