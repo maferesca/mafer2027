@@ -8,7 +8,7 @@ export default defineConfig({
     VitePWA({
       registerType: "prompt",
       injectRegister: false,
-      includeAssets: ["icon-192.png", "icon-512.png", "apple-touch-icon.png"],
+      includeAssets: ["icon-2-192.png", "icon-2-512.png", "apple-touch-icon-2.png"],
       manifest: {
         name: "Mafer 2027",
         short_name: "Mafer",
@@ -20,9 +20,9 @@ export default defineConfig({
         start_url: ".",
         scope: ".",
         icons: [
-          { src: "icon-192.png", sizes: "192x192", type: "image/png" },
+          { src: "icon-2-192.png", sizes: "192x192", type: "image/png" },
           {
-            src: "icon-512.png",
+            src: "icon-2-512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "any",
