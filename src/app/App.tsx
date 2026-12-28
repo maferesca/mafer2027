@@ -14,6 +14,7 @@ import { Habits } from "../features/habits/Habits";
 import { Goals } from "../features/goals/Goals";
 import { Backups } from "../features/backups/Backups";
 import { Workspace } from "../features/workspace/Workspace";
+import { Vision } from "../features/vision/Vision";
 import { Review } from "../features/workspace/Review";
 const tabs = ["Hoy", "Agenda", "Hábitos", "Metas", "Ámbitos"] as const;
 type Tab = (typeof tabs)[number];
@@ -152,6 +153,8 @@ export function App() {
                 </div>
                 <Backups data={stored.data} busy={busy} commit={commit} />
               </>
+            ) : section === "vision" ? (
+              <Vision data={stored.data} busy={busy} commit={commit} />
             ) : section === "review" ? (
               <Review data={stored.data} />
             ) : (

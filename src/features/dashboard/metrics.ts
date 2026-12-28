@@ -182,24 +182,43 @@ export function agendaItems(data: Data, date: string) {
 export function nextActivity(data: Data, date: string, time: string) {
   return agendaItems(data, date).find((x) => x.time >= time) ?? null;
 }
-/** Días seguidos cumplidos. Las pausas no cortan la racha y hoy sigue abierto. */
-export function streak(data: Data, habit: Habit, date: string): number {
+export const daysPerPass = 7;
+const maxPasses = 2;
+/**
+ * Racha y pases de descanso de un hábito diario, calculados del historial.
+ * Siete días cumplidos seguidos dan un pase; al fallar un día se usa solo.
+ * Las pausas no cuentan y el último día sigue abierto.
+ */
+export function habitStreak(data: Data, habit: Habit, until: string) {
   const records = new Map(
     data.habitRecords
       .filter((r) => r.habitId === habit.id)
       .map((r) => [r.date, r]),
   );
-  const day = new Date(`${date}T12:00:00`);
-  let count = 0;
-  for (let first = true; localDate(day) >= habit.from; first = false) {
-    const record = records.get(localDate(day));
-    if (!record?.paused) {
-      if (record && record.value >= habit.target) count++;
-      else if (!first) break;
+  const covered: string[] = [];
+  let days = 0;
+  let passes = 0;
+  let run = 0;
+  const day = new Date(`${habit.from}T12:00:00`);
+  for (let date = habit.from; date <= until; date = localDate(day)) {
+    const record = records.get(date);
+    if (record && !record.paused && record.value >= habit.target) {
+      days++;
+      run++;
+      if (run === daysPerPass) {
+        run = 0;
+        passes = Math.min(maxPasses, passes + 1);
+      }
+    } else if (!record?.paused && date < until) {
+      run = 0;
+      if (passes) {
+        passes--;
+        covered.push(date);
+      } else days = 0;
     }
-    day.setDate(day.getDate() - 1);
+    day.setDate(day.getDate() + 1);
   }
-  return count;
+  return { days, passes, covered, left: daysPerPass - run };
 }
 /** Paso cómodo para sumar cantidades: 1 vaso, 5 min, 250 ml. */
 export function amountStep(target: number): number {

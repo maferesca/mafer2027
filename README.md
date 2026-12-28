@@ -62,7 +62,7 @@ Los formularios de los módulos comparten una estructura definida en `workspace/
 
 Todo se guarda en IndexedDB en el navegador, sin cuenta ni sincronización. El código publicado no contiene datos personales. Para cargar datos iniciales, usa Ajustes → Mis respaldos → Importar archivo JSON.
 
-Puedes añadir conservando lo que ya tienes o reemplazar todo después de confirmar. Se conserva una copia recuperable local del estado previo. Repetir el mismo archivo no duplica identificadores; en conflictos se conserva el registro actual. El formato actual es 4 y admite los formatos anteriores 1, 2 y 3.
+Puedes añadir conservando lo que ya tienes o reemplazar todo después de confirmar. Se conserva una copia recuperable local del estado previo. Repetir el mismo archivo no duplica identificadores; en conflictos se conserva el registro actual. El formato actual es 6 y admite los formatos anteriores 1 a 5.
 
 Borrar datos de Safari elimina también la copia local. Exporta respaldos fuera de la app. Los datos de un dominio no se trasladan automáticamente a otro. Evita alojar código no confiable en otros sitios que compartan el mismo origen de GitHub Pages.
 
@@ -111,3 +111,9 @@ La captura rápida interpreta frases como `dentista martes 4pm`: con hora crea u
 ## Ámbitos y registros rápidos
 
 Cada ámbito se abre directamente desde su tarjeta. Salud permite anotar agua, sueño y ánimo con un toque; se guardan como registros de salud normales (`vasos`, `horas`, `de 5`), uno por fecha, y no se suman a los hábitos. El frasco de Finanzas compara el ahorro neto de la semana con el ahorro ideal del presupuesto. En Metas, cada pendiente vinculado es un paso del camino.
+
+## Pases de descanso y tablero
+
+Siete días cumplidos seguidos de un hábito diario dan un pase de descanso (se guardan hasta dos). Si falta un día, el pase se usa solo y la racha continúa, aunque ese día no suma. Se calcula del historial: corregir un registro anterior recalcula racha y pases.
+
+El tablero de visión guarda hasta 24 fotos y frases. Las fotos se reducen en el teléfono y quedan en IndexedDB y en los respaldos de formato 6; no se envían a ningún servidor. La importación admite archivos de hasta 30 MB.

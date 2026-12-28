@@ -1,7 +1,7 @@
 import {
   agendaItems,
   amountStep,
-  streak,
+  habitStreak,
 } from "../features/dashboard/metrics.ts";
 import { addQuick, parseQuick } from "../features/dashboard/quick.ts";
 import type { Data } from "./data.ts";
@@ -9,6 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   emptyData,
+  mergeData,
   addVersion,
   dayBlocks,
   parseBackup,
@@ -42,7 +43,7 @@ test("respaldo de ida y vuelta y rechazo de estructura desconocida", () => {
   assert.deepEqual(parseBackup(backupText(data)), data);
   assert.throws(() => parseBackup("{"));
   assert.throws(() =>
-    parseBackup(backupText(data).replace('"version": 5', '"version": 99')),
+    parseBackup(backupText(data).replace('"version": 6', '"version": 99')),
   );
   assert.throws(() => parseBackup(backupText(data).replace("09:00", "25:00")));
   assert.throws(() =>
@@ -213,7 +214,7 @@ test("pendientes de hoy excluyen completados, futuros y metas", async () => {
 });
 
 test("respaldo v2 preserva hábitos al añadir metas vacías", () => {
-  const { plans, entries, ...old } = emptyData();
+  const { plans, entries, vision, ...old } = emptyData();
   const migrated = parseBackup(
     JSON.stringify({
       app: "mafer2027",
@@ -406,7 +407,7 @@ test("registros de módulos rechazan referencias, enlaces y dinero inválidos", 
   assert.throws(() => validateData({ ...emptyData(), entries: [task] }));
 });
 test("formato 3 migra metas y conserva los datos iniciales privados", () => {
-  const { entries, ...old } = emptyData();
+  const { entries, vision, ...old } = emptyData();
   const migrated = parseBackup(
     JSON.stringify({
       app: "mafer2027",
@@ -700,9 +701,9 @@ test("la racha respeta pausas y no se corta por el día abierto", () => {
       record("2027-01-05", 1),
     ],
   };
-  assert.equal(streak(data, habit, "2027-01-05"), 2);
-  assert.equal(streak(data, habit, "2027-01-06"), 2);
-  assert.equal(streak(data, habit, "2027-01-07"), 0);
+  assert.equal(habitStreak(data, habit, "2027-01-05").days, 2);
+  assert.equal(habitStreak(data, habit, "2027-01-06").days, 2);
+  assert.equal(habitStreak(data, habit, "2027-01-07").days, 0);
   assert.equal(amountStep(8), 1);
   assert.equal(amountStep(2000), 250);
 });
@@ -732,4 +733,67 @@ test("los registros rápidos de salud se actualizan sin duplicarse", async () =>
   assert.equal(healthValue(two, "water", "2027-01-04"), 2);
   assert.equal(healthValue(two, "water", "2027-01-05"), null);
   assert.equal(validEntries(two), true);
+});
+
+test("siete días dan un pase que cubre una falta", () => {
+  const habit = {
+    id: "h",
+    name: "Leer",
+    kind: "check" as const,
+    target: 1,
+    unit: "vez",
+    from: "2027-01-01",
+  };
+  const on = (days: number[]) => ({
+    ...emptyData(),
+    habits: [habit],
+    habitRecords: days.map((d) => ({
+      habitId: "h",
+      date: `2027-01-${String(d).padStart(2, "0")}`,
+      value: 1,
+      paused: false,
+    })),
+  });
+  const week = [1, 2, 3, 4, 5, 6, 7];
+  assert.equal(habitStreak(on(week), habit, "2027-01-07").passes, 1);
+  // El día 8 sigue abierto: el pase todavía no se usa.
+  assert.equal(habitStreak(on(week), habit, "2027-01-08").passes, 1);
+  assert.deepEqual(habitStreak(on([...week, 9]), habit, "2027-01-09"), {
+    days: 8,
+    passes: 0,
+    covered: ["2027-01-08"],
+    left: 6,
+  });
+  // Dos faltas seguidas con un solo pase sí cortan la racha.
+  assert.equal(habitStreak(on([...week, 10]), habit, "2027-01-10").days, 1);
+  assert.equal(
+    habitStreak(on([1, 2, 3, 5, 6, 7, 8]), habit, "2027-01-08").passes,
+    0,
+  );
+});
+test("el tablero se migra, se respalda y se une sin duplicados", async () => {
+  const { moveItem } = await import("../features/vision/board.ts");
+  const { vision: _, ...old } = emptyData();
+  const previous = JSON.stringify({
+    app: "mafer2027",
+    version: 5,
+    exportedAt: "2027-01-01T00:00:00.000Z",
+    data: old,
+  });
+  assert.deepEqual(parseBackup(previous), emptyData());
+  const photo = { id: "a", image: "data:image/jpeg;base64,AAAA", text: "" };
+  const phrase = { id: "b", image: null, text: "Mañanas lentas" };
+  const data = { ...emptyData(), vision: [photo, phrase] };
+  assert.deepEqual(parseBackup(backupText(data)), data);
+  assert.equal(mergeData(data, data).vision.length, 2);
+  assert.deepEqual(
+    moveItem(data.vision, "b", -1).map((v) => v.id),
+    ["b", "a"],
+  );
+  for (const bad of [
+    { ...phrase, text: " " },
+    { ...photo, image: "https://example.com/a.jpg" },
+    { ...photo, image: "data:image/svg+xml;base64,AAAA" },
+  ])
+    assert.throws(() => backupText({ ...emptyData(), vision: [bad] }));
 });

@@ -14,8 +14,8 @@ import {
   agendaItems,
   amountStep,
   dailyHabits,
+  habitStreak,
   nextActivity,
-  streak,
 } from "./metrics";
 import { addQuick, parseQuick } from "./quick";
 type Commit = (data: Data) => Promise<boolean>;
@@ -107,7 +107,12 @@ function HabitTile({
   const { value: progress, target, paused } = habitProgress(data, habit, date);
   const weekly = habit.kind === "sessions";
   const done = !paused && (weekly ? value > 0 : progress >= target);
-  const days = weekly ? 0 : streak(data, habit, date);
+  const today = localDate();
+  const { days, passes } = habitStreak(
+    data,
+    habit,
+    date < today ? date : today,
+  );
   const locked = busy || paused || date > localDate();
   const save = (next: number) =>
     void commit(
@@ -127,13 +132,14 @@ function HabitTile({
     <>
       <span className="habit-top">
         <span className="habit-check">{done && <Icon name="check" />}</span>
-        {days > 0 && (
+        {!weekly && days > 0 && (
           <span
             className="habit-streak"
-            aria-label={`${days} ${days === 1 ? "día seguido" : "días seguidos"}`}
+            aria-label={`Racha de ${days} ${days === 1 ? "día" : "días"}${passes ? `, ${passes} de descanso` : ""}`}
           >
             <Icon name="flame" />
             {days}
+            {passes > 0 && <Icon name="night" />}
           </span>
         )}
       </span>

@@ -27,6 +27,16 @@ export function LifeAreas({
         Mis <em>ámbitos</em>
       </h1>
       <div className="area-grid">
+        <button
+          className="area-tile area-wide tint-3"
+          onClick={() => open("vision")}
+        >
+          <AreaArt name="vision" />
+          <span>
+            <strong>Mi tablero 2027</strong>
+            <small>Fotos y frases de lo que quieres vivir</small>
+          </span>
+        </button>
         {tiles.map(([id, name], i) => {
           const active = moduleActive(data.entries, id, today);
           return (

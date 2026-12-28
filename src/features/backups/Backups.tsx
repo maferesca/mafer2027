@@ -37,8 +37,8 @@ export function Backups({
     if (!file) return;
     setReading(true);
     try {
-      if (file.size > 5_000_000)
-        throw new Error("El archivo supera el límite de 5 MB.");
+      if (file.size > 30_000_000)
+        throw new Error("El archivo supera el límite de 30 MB.");
       setPending(parseBackup(await file.text()));
     } catch (e) {
       setMessage(
@@ -120,7 +120,8 @@ export function Backups({
             {pending.overrides.length} días personalizados,{" "}
             {pending.habits.length} hábitos y {pending.habitRecords.length}{" "}
             registros de hábitos y {pending.plans.length} metas/pendientes y{" "}
-            {pending.entries.length} registros de módulos. Se guardará una copia
+            {pending.entries.length} registros de módulos y{" "}
+            {pending.vision.length} elementos del tablero. Se guardará una copia
             local del estado actual antes de importar.
           </p>
           <div className="actions">

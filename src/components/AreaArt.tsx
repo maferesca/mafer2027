@@ -107,6 +107,23 @@ const art: Record<string, ReactNode> = {
       <path d="m46 4 14 14 2-4L50 2z" fill="#b0764f" />
     </>
   ),
+  vision: (
+    <>
+      <g transform="rotate(-9 24 32)">
+        <rect x="6" y="12" width="32" height="40" rx="2" fill="#fff" />
+        <path d="M10 16h24v24H10z" fill="#ffb59a" />
+        <circle cx="22" cy="30" r="6" fill="#fff0b8" />
+        <path d="M10 32c8-4 16 4 24 0v8H10z" fill="#49b9d6" />
+      </g>
+      <g transform="rotate(8 44 36)">
+        <rect x="30" y="18" width="28" height="36" rx="2" fill="#fffaf2" />
+        <path
+          d="M44 42c-8-5-9-9-7-12 2-2 5-2 7 1 2-3 5-3 7-1 2 3 1 7-7 12z"
+          fill="#f2557a"
+        />
+      </g>
+    </>
+  ),
   review: (
     <>
       <circle cx="32" cy="34" r="15" fill="#ffc145" />

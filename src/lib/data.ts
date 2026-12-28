@@ -1,4 +1,6 @@
 import { validEntries } from "../features/workspace/schema.ts";
+import { validVision } from "../features/vision/board.ts";
+import type { VisionItem } from "../features/vision/board.ts";
 import type { Entry } from "../features/workspace/schema.ts";
 export interface Block {
   id: string;
@@ -37,6 +39,7 @@ export interface PlanItem {
   status: "todo" | "doing" | "done";
 }
 export interface Data {
+  vision: VisionItem[];
   entries: Entry[];
   plans: PlanItem[];
   habits: Habit[];
@@ -49,6 +52,7 @@ export interface Stored {
   data: Data;
 }
 export const emptyData = (): Data => ({
+  vision: [],
   entries: [],
   plans: [],
   versions: [],
@@ -122,7 +126,9 @@ export function validateData(v: unknown): Data {
       "habitRecords",
       "plans",
       "entries",
+      "vision",
     ]) ||
+    !validVision(v.vision) ||
     !validEntries(v.entries) ||
     !validPlans(v.plans) ||
     !validHabits(v.habits, v.habitRecords) ||
@@ -188,7 +194,7 @@ export function backupText(data: Data) {
   return JSON.stringify(
     {
       app: "mafer2027",
-      version: 5,
+      version: 6,
       exportedAt: new Date().toISOString(),
       data: validateData(data),
     },
@@ -210,12 +216,17 @@ export function parseBackup(text: string): Data {
       v.version !== 2 &&
       v.version !== 3 &&
       v.version !== 4 &&
-      v.version !== 5) ||
+      v.version !== 5 &&
+      v.version !== 6) ||
     typeof v.exportedAt !== "string" ||
     !Number.isFinite(Date.parse(v.exportedAt))
   )
     throw new Error("Este respaldo no es compatible con la app.");
-  return v.version === 5 ? validateData(v.data) : migrateData(v.data);
+  if (v.version === 6) return validateData(v.data);
+  // El formato 5 ya era completo: solo le falta el tablero.
+  if (v.version === 5)
+    return validateData({ ...(v.data as object | null), vision: [] });
+  return migrateData(v.data);
 }
 
 function validHabits(habits: unknown, records: unknown): boolean {
@@ -273,18 +284,26 @@ function validHabits(habits: unknown, records: unknown): boolean {
 }
 // Compatibility is explicit: unknown fields are never discarded.
 export function migrateData(value: unknown): Data {
-  if (obj(value, ["versions", "overrides"]))
-    return validateData({
-      ...value,
-      habits: [],
-      habitRecords: [],
-      plans: [],
-      entries: [],
-    });
-  if (obj(value, ["versions", "overrides", "habits", "habitRecords"]))
-    return validateData({ ...value, plans: [], entries: [] });
-  if (obj(value, ["versions", "overrides", "habits", "habitRecords", "plans"]))
-    return validateData({ ...value, entries: [] });
+  const keys = ["versions", "overrides"];
+  const added = [
+    ["habits", "habitRecords"],
+    ["plans"],
+    ["entries"],
+    ["vision"],
+  ];
+  for (let i = 0; i < added.length; i++) {
+    if (obj(value, keys))
+      return validateData({
+        ...value,
+        ...Object.fromEntries(
+          added
+            .slice(i)
+            .flat()
+            .map((k) => [k, []]),
+        ),
+      });
+    keys.push(...added[i]);
+  }
   return validateData(value);
 }
 export function weekStart(date: string): string {
@@ -401,6 +420,12 @@ export function mergeData(current: Data, incoming: Data): Data {
   validateData(current);
   validateData(incoming);
   return validateData({
+    vision: [
+      ...current.vision,
+      ...incoming.vision.filter(
+        (v) => !current.vision.some((c) => c.id === v.id),
+      ),
+    ],
     entries: [
       ...current.entries,
       ...incoming.entries.filter(

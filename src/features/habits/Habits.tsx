@@ -9,7 +9,7 @@ import {
 import { DateStrip } from "../../components/DateStrip";
 import { Icon } from "../../components/Icon";
 import { Flower } from "../dashboard/Beach";
-import { amountStep, streak } from "../dashboard/metrics";
+import { amountStep, habitStreak } from "../dashboard/metrics";
 import type { Data, Habit } from "../../lib/data";
 type Props = {
   data: Data;
@@ -44,7 +44,9 @@ function HabitCard({
   const paused = progress.paused;
   const value = record?.value ?? 0;
   const done = !paused && (weekly ? value > 0 : progress.value >= habit.target);
-  const days = weekly ? 0 : streak(data, habit, date);
+  const { days } = habitStreak(data, habit, date);
+  // Los pases se cuentan hasta hoy aunque se consulte otra fecha.
+  const pass = habitStreak(data, habit, localDate());
   const step = amountStep(habit.target);
   const round = (n: number) =>
     Math.min(1000000, Math.max(0, Math.round(n * 100) / 100));
@@ -64,7 +66,7 @@ function HabitCard({
         <strong>{habit.name}</strong>
         <small>
           {status}
-          {days > 1 ? ` · ${days} días seguidos` : ""}
+          {!weekly && days > 1 ? ` · racha de ${days} días` : ""}
         </small>
       </span>
       <svg className="habit-flower" viewBox="-24 -76 48 80" aria-hidden="true">
@@ -104,7 +106,32 @@ function HabitCard({
           </button>
         </div>
       )}
-      <WeekDots habit={habit} data={data} date={date} />
+      <WeekDots
+        habit={habit}
+        data={data}
+        date={date}
+        covered={weekly ? [] : pass.covered}
+      />
+      {!weekly &&
+        (pass.passes > 0 ? (
+          <p className="rest-pass">
+            <Icon name="night" />
+            <span>
+              <strong>
+                {pass.passes === 1
+                  ? "1 pase de descanso"
+                  : `${pass.passes} pases de descanso`}
+              </strong>
+              <small>Si fallas un día, tu racha sigue</small>
+            </span>
+          </p>
+        ) : (
+          <p className="pass-progress">
+            {pass.left === 1
+              ? "Falta 1 día para tu pase de descanso"
+              : `Faltan ${pass.left} días seguidos para tu pase de descanso`}
+          </p>
+        ))}
       <details className="habit-more">
         <summary>Más opciones</summary>
         {habit.kind === "amount" && (
@@ -167,10 +194,12 @@ function WeekDots({
   habit,
   data,
   date,
+  covered,
 }: {
   habit: Habit;
   data: Data;
   date: string;
+  covered: string[];
 }) {
   const start = weekStart(date);
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -185,17 +214,23 @@ function WeekDots({
       ? "paused"
       : record && record.value >= goal
         ? "done"
-        : "";
+        : covered.includes(day)
+          ? "covered"
+          : "";
   });
   return (
     <div
       className="week-dots"
       role="img"
-      aria-label={`${days.filter((d) => d === "done").length} días cumplidos esta semana`}
+      aria-label={`${days.filter((d) => d === "done").length} días cumplidos esta semana${days.includes("covered") ? ", con pase de descanso" : ""}`}
     >
       {days.map((state, i) => (
         <span key={i} className={state}>
-          {["L", "M", "X", "J", "V", "S", "D"][i]}
+          {state === "covered" ? (
+            <Icon name="night" />
+          ) : (
+            ["L", "M", "X", "J", "V", "S", "D"][i]
+          )}
         </span>
       ))}
     </div>
