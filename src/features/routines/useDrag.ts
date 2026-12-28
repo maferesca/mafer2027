@@ -4,9 +4,16 @@ export interface Dragging {
   id: string;
   title: string;
   target: Target | null;
+  /** El dedo está sobre la tira de días. */
+  onStrip: boolean;
 }
 const same = (a: Target | null, b: Target | null) =>
   JSON.stringify(a) === JSON.stringify(b);
+/** `data-id` admite intercambio; `data-item` solo se puede arrastrar. */
+const rowOf = (id: string) =>
+  document.querySelector(
+    `[data-id="${CSS.escape(id)}"], [data-item="${CSS.escape(id)}"]`,
+  );
 /** Lo que hay bajo el dedo; `undefined` si es solo el espacio entre filas. */
 function targetAt(x: number, y: number, id: string): Target | null | undefined {
   const node = document.elementFromPoint(x, y);
@@ -37,7 +44,7 @@ export function useDrag(
     const from = anchor.current;
     if (!from || dragging?.id !== from.id) return;
     anchor.current = null;
-    const row = document.querySelector(`[data-id="${CSS.escape(from.id)}"]`);
+    const row = rowOf(from.id);
     if (row) window.scrollBy(0, row.getBoundingClientRect().top - from.top);
   }, [dragging]);
   function start(e: React.PointerEvent, id: string, title: string) {
@@ -48,12 +55,18 @@ export function useDrag(
     const originX = e.clientX;
     let frame = 0;
     let target: Target | null = null;
+    let onStrip = false;
     const update = () => {
       place();
       const next = targetAt(point.current.x, point.current.y, id);
-      if (next === undefined || same(next, target)) return;
+      const strip = !!document
+        .elementFromPoint(point.current.x, point.current.y)
+        ?.closest(".date-strip");
+      if (next === undefined || (same(next, target) && strip === onStrip))
+        return;
       target = next;
-      setDragging({ id, title, target });
+      onStrip = strip;
+      setDragging({ id, title, target, onStrip });
     };
     // Cerca de los bordes la página avanza sola.
     const tick = () => {
@@ -84,9 +97,9 @@ export function useDrag(
       if (!frame) {
         if (Math.hypot(event.clientX - originX, event.clientY - origin) < 5)
           return;
-        const row = document.querySelector(`[data-id="${CSS.escape(id)}"]`);
+        const row = rowOf(id);
         if (row) anchor.current = { id, top: row.getBoundingClientRect().top };
-        setDragging({ id, title, target });
+        setDragging({ id, title, target, onStrip });
         frame = requestAnimationFrame(tick);
         return;
       }

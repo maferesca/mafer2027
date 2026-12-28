@@ -16,6 +16,9 @@ import {
   UniversityPanel,
 } from "./Panels";
 import type { Entry } from "./schema";
+import { DragGhost, Grip, UndoBar, useUndo } from "../../components/Drag";
+import { moveActivity } from "../routines/move";
+import { useDrag } from "../routines/useDrag";
 export function Workspace({
   module,
   data,
@@ -34,6 +37,14 @@ export function Workspace({
   const [semester, setSemester] = useState("");
   const [filter, setFilter] = useState("all");
   const [limit, setLimit] = useState(10);
+  const [undo, setUndo] = useUndo();
+  const { dragging, ghost, start } = useDrag((id, _, target) => {
+    if ("date" in target) void moveEvent(id, target.date);
+  });
+  const calendar = module === "calendar";
+  const target = dragging?.target;
+  const over = target && "date" in target ? target.date : "";
+  const from = data.entries.find((e) => e.id === dragging?.id)?.values.date;
   const entries = data.entries.filter((e) => specs[e.kind].module === module);
   const moduleNames: Record<string, string> = {
     health: "Salud",
@@ -84,12 +95,31 @@ export function Workspace({
     setError("");
   }
   async function persist(next: Data) {
+    setUndo(null);
     try {
       return await commit(validateData(next));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Revisa los datos.");
       return false;
     }
+  }
+  async function moveEvent(id: string, day: string) {
+    const event = data.entries.find((e) => e.id === id);
+    if (!event) return;
+    const next = moveActivity(data, event.values.date, id, { date: day });
+    if (next !== data && (await persist(next)))
+      setUndo({
+        before: data,
+        text: `${event.values.title} pasó al ${shortDate(day)}`,
+      });
+  }
+  function moveByKey(key: React.KeyboardEvent, e: Entry) {
+    const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[
+      key.key
+    ];
+    if (!step) return;
+    key.preventDefault();
+    void moveEvent(e.id, addDays(e.values.date, step));
   }
   async function shopping() {
     const added: Entry[] = [];
@@ -176,25 +206,120 @@ export function Workspace({
   const when = (e: Entry) =>
     e.values.date || e.values.week || e.values.due || e.values.from || "";
   const shown = entries
-    .filter(
-      (e) =>
-        (filter === "all" || e.kind === filter) &&
-        (module !== "calendar" || e.values.date === date),
-    )
+    .filter((e) => filter === "all" || e.kind === filter)
     .reverse()
     .sort((a, b) =>
-      module === "calendar"
+      calendar
         ? a.values.time.localeCompare(b.values.time)
         : when(b).localeCompare(when(a)),
     );
+  const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart(date), i));
+  const record = (e: Entry) => {
+    const flag = doneFlags[e.kind];
+    const done = flag && e.values.status === flag[1];
+    return (
+      <div
+        className={`record ${done ? "done" : ""} ${dragging?.id === e.id ? "lifted" : ""}`}
+        key={e.id}
+        data-item={e.id}
+      >
+        {flag && (
+          <button
+            className="check"
+            disabled={busy}
+            aria-pressed={done}
+            aria-label={`${flag[1]}: ${e.values.title}`}
+            onClick={() =>
+              save(
+                data.entries.map((x) =>
+                  x.id === e.id
+                    ? {
+                        ...x,
+                        values: {
+                          ...x.values,
+                          status: done ? flag[0] : flag[1],
+                        },
+                      }
+                    : x,
+                ),
+              )
+            }
+          >
+            <span>{done && <Icon name="check" />}</span>
+          </button>
+        )}
+        <details>
+          <summary>
+            <strong>{e.values.title}</strong>
+            <small>{recordLine(e)}</small>
+          </summary>
+          {specs[e.kind].fields
+            .filter((f) => f.key !== "title" && e.values[f.key])
+            .map((f) => (
+              <p className="entry-field" key={f.key}>
+                <strong>{f.label}: </strong>
+                {f.type === "url" ? (
+                  <a href={e.values[f.key]} target="_blank" rel="noreferrer">
+                    Abrir enlace oficial
+                  </a>
+                ) : f.ref ? (
+                  data.entries.find((x) => x.id === e.values[f.key])?.values
+                    .title
+                ) : (
+                  e.values[f.key]
+                )}
+              </p>
+            ))}
+          <div className="actions">
+            <button disabled={busy} onClick={() => edit(structuredClone(e))}>
+              Editar
+            </button>
+            {["movement", "language", "health", "event"].includes(e.kind) && (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  edit({
+                    ...e,
+                    id: crypto.randomUUID(),
+                    values: { ...e.values, date },
+                  })
+                }
+              >
+                Repetir
+              </button>
+            )}
+            <button disabled={busy} onClick={() => remove(e)}>
+              Eliminar
+            </button>
+          </div>
+        </details>
+        {calendar && (
+          <Grip
+            title={e.values.title}
+            disabled={busy || !!draft}
+            onStart={(event) => start(event, e.id, e.values.title)}
+            onKey={(event) => moveByKey(event, e)}
+          />
+        )}
+      </div>
+    );
+  };
   return (
-    <section className="workspace-panel">
-      {module !== "calendar" && (
+    <section
+      className={dragging ? "workspace-panel dragging" : "workspace-panel"}
+    >
+      {!calendar && (
         <h1 className="shared-area-title">{moduleNames[module]}</h1>
       )}
       {["finances", "food", "home", "calendar", "languages", "health"].includes(
         module,
-      ) && <DateStrip date={date} onChange={setDate} />}
+      ) && (
+        <DateStrip
+          date={date}
+          onChange={setDate}
+          drop={dragging ? over : undefined}
+        />
+      )}
       {module === "finances" && (
         <FinancePanel {...panel} onCopyBudget={copyBudget} />
       )}
@@ -281,109 +406,72 @@ export function Workspace({
           )}
         </div>
       )}
-      {!shown.length && (
-        <p className="muted">
-          {module === "calendar"
-            ? "Sin eventos este día."
-            : "Aún no hay registros."}
+      {!shown.length && !calendar && (
+        <p className="muted">Aún no hay registros.</p>
+      )}
+      {calendar && shown.some((e) => week.includes(e.values.date)) && (
+        <p className="drag-hint">
+          Arrastra <Icon name="grip" /> para cambiar el evento de día.
         </p>
       )}
-      <div className="records">
-        {shown.slice(0, limit).map((e) => {
-          const flag = doneFlags[e.kind];
-          const done = flag && e.values.status === flag[1];
-          return (
-            <div className={`record ${done ? "done" : ""}`} key={e.id}>
-              {flag && (
-                <button
-                  className="check"
-                  disabled={busy}
-                  aria-pressed={done}
-                  aria-label={`${flag[1]}: ${e.values.title}`}
-                  onClick={() =>
-                    save(
-                      data.entries.map((x) =>
-                        x.id === e.id
-                          ? {
-                              ...x,
-                              values: {
-                                ...x.values,
-                                status: done ? flag[0] : flag[1],
-                              },
-                            }
-                          : x,
-                      ),
-                    )
-                  }
-                >
-                  <span>{done && <Icon name="check" />}</span>
-                </button>
-              )}
-              <details>
-                <summary>
-                  <strong>{e.values.title}</strong>
-                  <small>{recordLine(e)}</small>
-                </summary>
-                {specs[e.kind].fields
-                  .filter((f) => f.key !== "title" && e.values[f.key])
-                  .map((f) => (
-                    <p className="entry-field" key={f.key}>
-                      <strong>{f.label}: </strong>
-                      {f.type === "url" ? (
-                        <a
-                          href={e.values[f.key]}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          Abrir enlace oficial
-                        </a>
-                      ) : f.ref ? (
-                        data.entries.find((x) => x.id === e.values[f.key])
-                          ?.values.title
-                      ) : (
-                        e.values[f.key]
-                      )}
-                    </p>
-                  ))}
-                <div className="actions">
-                  <button
-                    disabled={busy}
-                    onClick={() => edit(structuredClone(e))}
-                  >
-                    Editar
-                  </button>
-                  {["movement", "language", "health", "event"].includes(
-                    e.kind,
-                  ) && (
-                    <button
-                      disabled={busy}
-                      onClick={() =>
-                        edit({
-                          ...e,
-                          id: crypto.randomUUID(),
-                          values: { ...e.values, date },
-                        })
-                      }
-                    >
-                      Repetir
-                    </button>
-                  )}
-                  <button disabled={busy} onClick={() => remove(e)}>
-                    Eliminar
-                  </button>
-                </div>
-              </details>
-            </div>
-          );
-        })}
-      </div>
-      {shown.length > limit && (
+      {calendar ? (
+        <div className="event-week">
+          {week.map((day) => {
+            const events = shown.filter((e) => e.values.date === day);
+            return (
+              <section
+                key={day}
+                data-day={day}
+                className={`event-day ${over === day ? "over" : ""} ${day === date ? "selected" : ""}`}
+              >
+                <h3>{dayName(day)}</h3>
+                {events.length ? (
+                  <div className="records">{events.map(record)}</div>
+                ) : (
+                  <p>Sin eventos</p>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="records">{shown.slice(0, limit).map(record)}</div>
+      )}
+      {!calendar && shown.length > limit && (
         <button className="quiet-button" onClick={() => setLimit(limit + 20)}>
           Ver más ({shown.length - limit})
         </button>
       )}
+      {dragging && (
+        <DragGhost ref={ghost} title={dragging.title} below={dragging.onStrip}>
+          {!over
+            ? "Suelta en un día"
+            : over === from
+              ? "Se queda en este día"
+              : `Pasar al ${dayName(over).toLowerCase()}`}
+        </DragGhost>
+      )}
+      {undo && !dragging && (
+        <UndoBar
+          undo={undo}
+          busy={busy}
+          onUndo={(before) => void persist(before)}
+        />
+      )}
     </section>
   );
+}
+function addDays(date: string, days: number) {
+  const day = new Date(`${date}T12:00:00`);
+  day.setDate(day.getDate() + days);
+  return localDate(day);
+}
+function dayName(date: string) {
+  const name = new Date(`${date}T12:00:00`).toLocaleDateString("es-MX", {
+    weekday: "long",
+    day: "numeric",
+  });
+  return name[0].toUpperCase() + name.slice(1);
 }
 // Estados que se marcan con un toque: [pendiente, hecho].
 const doneFlags: Record<string, [string, string] | undefined> = {

@@ -1,7 +1,8 @@
 import { activityOptions, attachChoices } from "./alternatives";
 import { DateStrip } from "../../components/DateStrip";
 import { compactRows, hourlyRows } from "./hours";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { DragGhost, Grip, UndoBar, useUndo } from "../../components/Drag";
 import { Icon } from "../../components/Icon";
 import { shortDate } from "../../lib/format";
 import { agendaItems } from "../dashboard/metrics";
@@ -136,12 +137,7 @@ export function Routines({ data, busy, commit: store }: Props) {
   const selected = templateAt(data, date);
   const override = data.overrides.some((o) => o.date === date);
   const locked = busy || draft !== null || quick !== null || configure !== null;
-  const [undo, setUndo] = useState<{ text: string; before: Data } | null>(null);
-  useEffect(() => {
-    if (!undo) return;
-    const timer = window.setTimeout(() => setUndo(null), 8000);
-    return () => clearTimeout(timer);
-  }, [undo]);
+  const [undo, setUndo] = useUndo();
   // Deshacer solo vale para el último movimiento.
   function commit(next: Data) {
     setUndo(null);
@@ -199,16 +195,12 @@ export function Routines({ data, busy, commit: store }: Props) {
     }
   }
   const handle = (id: string, title: string) => (
-    <button
-      type="button"
-      className="grip"
-      aria-label={`Mover ${title}. Arrastra, o usa las flechas del teclado`}
+    <Grip
+      title={title}
       disabled={locked}
-      onPointerDown={(e) => start(e, id, title)}
-      onKeyDown={(e) => moveByKey(e, id, title)}
-    >
-      <Icon name="grip" />
-    </button>
+      onStart={(e) => start(e, id, title)}
+      onKey={(e) => moveByKey(e, id, title)}
+    />
   );
   const over = dragging?.target ?? null;
   const rowClass = (id: string) =>
@@ -377,32 +369,24 @@ export function Routines({ data, busy, commit: store }: Props) {
         )}
       </ol>
       {dragging && (
-        <div
-          className={over && "date" in over ? "drag-ghost below" : "drag-ghost"}
-          ref={ghost}
-          aria-hidden="true"
-        >
-          <strong>{dragging.title}</strong>
-          <small>
-            {!over
-              ? "Suelta en una hora o un día"
-              : "date" in over
-                ? over.date === date
-                  ? "Se queda en este día"
-                  : `Pasar al ${shortDate(over.date)}`
-                : "time" in over
-                  ? `A las ${over.time}`
-                  : `Cambiar con ${name(over.swap)}`}
-          </small>
-        </div>
+        <DragGhost ref={ghost} title={dragging.title} below={dragging.onStrip}>
+          {!over
+            ? "Suelta en una hora o un día"
+            : "date" in over
+              ? over.date === date
+                ? "Se queda en este día"
+                : `Pasar al ${shortDate(over.date)}`
+              : "time" in over
+                ? `A las ${over.time}`
+                : `Cambiar con ${name(over.swap)}`}
+        </DragGhost>
       )}
       {undo && !dragging && (
-        <div className="undo-bar" role="status">
-          <span>{undo.text}</span>
-          <button disabled={busy} onClick={() => void commit(undo.before)}>
-            Deshacer
-          </button>
-        </div>
+        <UndoBar
+          undo={undo}
+          busy={busy}
+          onUndo={(before) => void commit(before)}
+        />
       )}
       {configure && (
         <form

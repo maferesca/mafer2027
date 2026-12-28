@@ -939,7 +939,7 @@
 .hour-activity > strong {
   flex: 1;
 }
-.hour-activity .grip {
+.grip {
   flex: 0 0 48px;
   display: grid;
   place-items: center;
@@ -993,7 +993,7 @@
 .dragging .hour-free {
   min-height: 34px;
 }
-.hour-grid .lifted {
+.lifted {
   opacity: 0.35;
 }
 .hour-grid .over .hour-free,
@@ -1067,4 +1067,34 @@
 }
 .app-shell:has(.dragging) .save-notice {
   visibility: hidden;
+}
+/* Eventos por semana */
+.event-day {
+  margin: 10px 0;
+  border-radius: 24px;
+  scroll-margin: 110px;
+}
+.event-day h3 {
+  margin: 0 0 6px;
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.event-day.selected h3 {
+  color: var(--wine);
+}
+.event-day > p {
+  margin: 0;
+  padding: 9px 18px;
+  border: 1.5px dashed var(--line);
+  border-radius: 22px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.event-day .records {
+  padding-right: 4px;
+}
+.event-day.over > p,
+.event-day.over .records {
+  outline: 2.5px solid var(--rose);
+  background: var(--blush);
 }

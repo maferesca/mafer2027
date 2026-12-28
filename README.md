@@ -86,7 +86,7 @@ Finanzas ofrece accesos para gasto, ahorro y presupuesto. El concepto puede gene
 
 ## Agenda por horas
 
-Cada actividad tiene un asa para arrastrarla: en una hora libre toma esa hora, sobre otra actividad intercambian horas y sobre un día de la tira pasa a esa fecha. En la rutina el cambio vale solo para esa fecha; la semana base se conserva. Con teclado, las flechas del asa hacen lo mismo. «Deshacer» revierte el último movimiento.
+Cada actividad tiene un asa para arrastrarla: en una hora libre toma esa hora, sobre otra actividad intercambian horas y sobre un día de la tira pasa a esa fecha. En la rutina el cambio vale solo para esa fecha; la semana base se conserva. Con teclado, las flechas del asa hacen lo mismo. «Deshacer» revierte el último movimiento. La vista Eventos muestra la semana completa y cada evento se arrastra a otro día.
 
 La agenda muestra las actividades y los eventos del día con su hora exacta. Las horas vacías seguidas se juntan en una fila «Sin planes hasta…», entre 09:00 y 23:00 o más si hace falta. Como las actividades no guardan duración, esa fila no garantiza que el tiempo esté libre.
 
