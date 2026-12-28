@@ -274,8 +274,10 @@ export const specs: Record<string, Spec> = {
       ]),
       pick("meal", "Comida", ["Desayuno", "Comida", "Cena"]),
       ref("recipe", "Receta", "recipe"),
-      date("date", "Solo para una fecha (vacío = semanal)"),
+      date("date", "Solo para una fecha"),
       note,
+      // Una fecha en la que se quitó lo de cada semana.
+      { ...text("skip", "Sin planear"), optional: true, hidden: true },
     ],
   },
   shopping: {
@@ -593,7 +595,7 @@ export function menuFor(entries: Entry[], date: string) {
             !e.values.date,
         ),
     )
-    .filter((e): e is Entry => !!e);
+    .filter((e): e is Entry => !!e && !e.values.skip);
 }
 
 export function moduleActive(

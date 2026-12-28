@@ -3,6 +3,7 @@ import { localDate, weekStart } from "../../lib/data";
 import type { Entry, Field } from "./schema";
 import { specs } from "./schema";
 import { completeEntry, moduleLabels } from "./capture";
+import { dayOf } from "./menu";
 import { semesterKey, semesterNames } from "./university";
 export function EntryEditor({
   initial,
@@ -57,6 +58,7 @@ export function EntryEditor({
   const fields = spec.fields.filter(
     (f) =>
       !f.hidden &&
+      !(draft.kind === "menu" && f.key === "day" && draft.values.date) &&
       !(
         f.key === "pot" &&
         (!/ahorro/i.test(draft.values.type) ||
@@ -64,7 +66,9 @@ export function EntryEditor({
       ) &&
       !(
         f.key === "status" &&
-        ["saving", "bill", "workout", "exam"].includes(draft.kind) &&
+        ["saving", "bill", "workout", "exam", "shopping"].includes(
+          draft.kind,
+        ) &&
         isNew
       ) &&
       !(
@@ -79,6 +83,48 @@ export function EntryEditor({
     const value = draft.values[f.key] ?? "";
     const required = f.required && !(f.key === "title" && autoTitle);
     const id = `entry-${f.key}`;
+    if (draft.kind === "menu" && f.key === "date")
+      return (
+        <div className="capture-field" key={f.key}>
+          <fieldset className="choice-field">
+            <legend>¿Cuándo?</legend>
+            <div className="option-cards">
+              {["Solo una fecha", "Cada semana"].map((o, i) => (
+                <label key={o}>
+                  <input
+                    type="radio"
+                    name={id}
+                    checked={!value === !!i}
+                    onChange={() => {
+                      const date = initial.values.date || localDate();
+                      setDraft({
+                        ...draft,
+                        values: {
+                          ...draft.values,
+                          day: value ? dayOf(value) : draft.values.day,
+                          date: i ? "" : date,
+                        },
+                      });
+                      setError("");
+                    }}
+                  />
+                  <span>{o}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {value && (
+            <input
+              id={id}
+              type="date"
+              aria-label="Fecha"
+              required
+              value={value}
+              onChange={(e) => e.target.value && change(f.key, e.target.value)}
+            />
+          )}
+        </div>
+      );
     if (f.type === "select" && f.options && f.options.length <= 8)
       return (
         <fieldset className="choice-field" key={f.key}>
@@ -341,6 +387,22 @@ export function EntryEditor({
           entry.values.to < entry.values.from
         ) {
           setError("El final no puede ser antes del inicio.");
+          return;
+        }
+        const { meal, day, date } = entry.values;
+        if (
+          entry.kind === "menu" &&
+          entries.some(
+            (x) =>
+              x.kind === "menu" &&
+              x.id !== entry.id &&
+              !x.values.skip &&
+              x.values.meal === meal &&
+              x.values.date === date &&
+              (date || x.values.day === day),
+          )
+        ) {
+          setError("Ya hay algo planeado ahí. Edítalo o elige otra comida.");
           return;
         }
         if (

@@ -137,3 +137,7 @@ Universidad tiene dos vistas. En Entregas, lo pendiente se ordena por fecha; en 
 ## Palabras y racha
 
 Idiomas tiene dos vistas. En Palabras, cada acierto espacia el repaso (1, 3, 7, 14 y 30 días) y cada fallo devuelve la palabra al final de la fila del mismo día. La racha de un idioma cuenta los días seguidos con una sesión o un repaso; el día en curso sigue abierto.
+
+## Menú de la semana
+
+Arrastrar una comida solo cambia esas fechas; lo que se repite cada semana se conserva. Un día en que se quita lo semanal se guarda con el campo opcional `skip`. La lista de compras junta los ingredientes de siete días desde hoy y, al repetirla, retira lo pendiente que ya no está en el menú sin volver a pedir lo comprado.

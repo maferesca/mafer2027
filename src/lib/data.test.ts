@@ -1298,3 +1298,90 @@ test("las palabras se repasan más seguido si se fallan y cuentan para la racha"
   assert.equal(w.languageStreak(all, "Alemán", "2027-01-16").count, 0);
   assert.equal(w.languageStreak(all, "Inglés", "2027-01-12").count, 0);
 });
+
+test("mover comidas solo cambia esas fechas y conserva el menú semanal", async () => {
+  const m = await import("../features/workspace/menu.ts");
+  const { validEntries, menuFor } =
+    await import("../features/workspace/schema.ts");
+  const menu = (
+    id: string,
+    title: string,
+    day: string,
+    meal: string,
+    recipe = "",
+  ) => ({
+    id,
+    kind: "menu",
+    values: { title, day, meal, recipe, date: "", notes: "" },
+  });
+  const recipe = {
+    id: "r",
+    kind: "recipe",
+    values: {
+      title: "Sopa",
+      ingredients: "2 papas\n\n1 cebolla",
+      preparation: "",
+      notes: "",
+    },
+  };
+  const base = [
+    recipe,
+    menu("a", "Sopa", "Lunes", "Comida", "r"),
+    menu("b", "Tacos", "Martes", "Comida"),
+  ];
+  const mon = { date: "2027-01-04", meal: "Comida" };
+  const tue = { date: "2027-01-05", meal: "Comida" };
+  const wed = { date: "2027-01-06", meal: "Cena" };
+  const at = (list: Data["entries"], slot: typeof mon) =>
+    m.mealAt(list, slot)?.values.title ?? null;
+  // Intercambio.
+  let list: Data["entries"] = m.moveMeal(base, mon, tue);
+  assert.deepEqual([at(list, mon), at(list, tue)], ["Tacos", "Sopa"]);
+  assert.equal(validEntries(list), true);
+  assert.equal(at(list, { ...mon, date: "2027-01-11" }), "Sopa");
+  // De regreso no quedan cambios guardados.
+  assert.deepEqual(m.moveMeal(list, tue, mon), base);
+  // A un espacio libre: el origen queda vacío solo esa semana.
+  list = m.moveMeal(base, mon, wed);
+  assert.deepEqual([at(list, mon), at(list, wed)], [null, "Sopa"]);
+  assert.equal(menuFor(list, mon.date).length, 0);
+  assert.equal(validEntries(list), true);
+  assert.equal(at(m.resetSlot(list, mon), mon), "Sopa");
+  assert.equal(m.moveMeal(base, wed, mon), base);
+  // Planear algo donde se había vaciado no choca con la marca.
+  const plan = {
+    ...menu("c", "Pizza", "Lunes", "Comida"),
+    values: { ...menu("c", "Pizza", "Lunes", "Comida").values, date: mon.date },
+  };
+  assert.equal(validEntries([...m.saveMeal(list, plan), plan]), true);
+
+  // Compras: moverlo de día no duplica lo pendiente ni lo ya comprado.
+  const items = (x: Data["entries"] | null) =>
+    x!.filter((e) => e.kind === "shopping");
+  let shop = m.shoppingList(base, "2027-01-04")!;
+  assert.deepEqual(
+    items(shop).map((e) => e.values.title),
+    ["2 papas", "1 cebolla"],
+  );
+  assert.deepEqual(m.shoppingList(shop, "2027-01-04"), shop);
+  shop = shop.map((e) =>
+    e.values.title === "2 papas"
+      ? { ...e, values: { ...e.values, status: "Comprado" } }
+      : e,
+  );
+  shop = m.shoppingList(m.moveMeal(shop, mon, wed), "2027-01-04")!;
+  assert.deepEqual(
+    items(shop)
+      .map((e) => [e.values.title, e.values.status])
+      .sort(),
+    [
+      ["1 cebolla", "Por comprar"],
+      ["2 papas", "Comprado"],
+    ],
+  );
+  assert.equal(validEntries(shop), true);
+  assert.equal(
+    m.shoppingList([menu("b", "Tacos", "Martes", "Comida")], "2027-01-04"),
+    null,
+  );
+});

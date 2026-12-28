@@ -7,7 +7,7 @@ import {
   weekStart,
 } from "../../lib/data";
 import type { Data } from "../../lib/data";
-import { specs, menuFor } from "./schema";
+import { specs } from "./schema";
 import {
   BillsPanel,
   MonthNav,
@@ -31,6 +31,20 @@ import {
 } from "./UniversityPanels";
 import { deadlineText, sortDeadlines } from "./university";
 import { StreakPanel, WordsPanel, languageViews } from "./LanguagePanels";
+import { MenuWeek, ShoppingPanel, foodViews } from "./FoodPanels";
+import {
+  dayOf,
+  mealAt,
+  meals,
+  moveMeal,
+  parseSlot,
+  resetSlot,
+  saveMeal,
+  setSlot,
+  shoppingList,
+  slotKey,
+} from "./menu";
+import type { Slot } from "./menu";
 import { Habits } from "../habits/Habits";
 import { isHabitArea, waterHabit } from "../habits/areas";
 import { amountStep } from "../dashboard/metrics";
@@ -40,7 +54,6 @@ import { DateStrip } from "../../components/DateStrip";
 import { Icon } from "../../components/Icon";
 import { money, shortDate } from "../../lib/format";
 import {
-  FoodPanel,
   HealthPanel,
   HomePanel,
   LanguagesPanel,
@@ -49,6 +62,7 @@ import {
 import type { Entry } from "./schema";
 import { DragGhost, Grip, UndoBar, useUndo } from "../../components/Drag";
 import { moveActivity } from "../routines/move";
+import type { Target } from "../routines/move";
 import { useDrag } from "../routines/useDrag";
 export function Workspace({
   module,
@@ -80,12 +94,32 @@ export function Workspace({
   const [limit, setLimit] = useState(10);
   const [undo, setUndo] = useUndo();
   const { dragging, ghost, start } = useDrag((id, _, target) => {
-    if ("date" in target) void moveEvent(id, target.date);
+    if (view === "menu") void dropMeal(parseSlot(id), mealTarget(id, target));
+    else if ("date" in target) void moveEvent(id, target.date);
   });
+  // Sobre la tira de días se conserva la misma comida.
+  function mealTarget(id: string, target: Target): Slot {
+    if ("time" in target) return parseSlot(target.time);
+    const slot = parseSlot(id);
+    return "date" in target ? { ...slot, date: target.date } : slot;
+  }
   const calendar = module === "calendar";
   const target = dragging?.target;
   const over = target && "date" in target ? target.date : "";
   const from = data.entries.find((e) => e.id === dragging?.id)?.values.date;
+  function ghostText() {
+    if (view !== "menu") {
+      if (!over) return "Suelta en un día";
+      return over === from
+        ? "Se queda en este día"
+        : `Pasar al ${dayName(over).toLowerCase()}`;
+    }
+    if (!dragging || !target) return "Suelta en una comida";
+    const to = mealTarget(dragging.id, target);
+    if (slotKey(to) === dragging.id) return "Se queda aquí";
+    const other = mealAt(data.entries, to)?.values.title;
+    return other ? `Cambiar por ${other}` : `Pasar a ${slotName(to)}`;
+  }
   const entries = data.entries.filter((e) => kinds.includes(e.kind));
   const moduleNames: Record<string, string> = {
     health: "Salud",
@@ -173,41 +207,34 @@ export function Workspace({
     void moveEvent(e.id, addDays(e.values.date, step));
   }
   async function shopping() {
-    const added: Entry[] = [];
-    for (let offset = 0; offset < 7; offset++) {
-      const d = new Date(`${date}T12:00:00`);
-      d.setDate(d.getDate() + offset);
-      const actual = localDate(d);
-      for (const menu of menuFor(data.entries, actual)) {
-        const recipe = data.entries.find((e) => e.id === menu.values.recipe);
-        if (!recipe) continue;
-        recipe.values.ingredients
-          .split("\n")
-          .filter((s) => s.trim())
-          .forEach((line, i) =>
-            added.push({
-              id: `shop-${menu.id}-${actual}-${i}`,
-              kind: "shopping",
-              values: {
-                title: `${line.trim()} · ${actual} ${menu.values.meal}`,
-                status: "Por comprar",
-                notes: `Para ${menu.values.title}`,
-              },
-            }),
-          );
-      }
-    }
-    if (!added.length) {
-      setError("Primero vincula recetas con ingredientes al menú.");
-      return;
-    }
-    await persist({
-      ...data,
-      entries: [
-        ...data.entries,
-        ...added.filter((e) => !data.entries.some((c) => c.id === e.id)),
-      ],
-    });
+    const next = shoppingList(data.entries, localDate());
+    if (next) await persist({ ...data, entries: next });
+    else
+      setError(
+        "Primero agrega recetas y elígelas en tu menú de los próximos 7 días.",
+      );
+  }
+  /** Cambia una comida de lugar y permite deshacerlo. */
+  async function dropMeal(from: Slot, to: Slot) {
+    const title = mealAt(data.entries, from)?.values.title;
+    const other = mealAt(data.entries, to)?.values.title;
+    const next = moveMeal(data.entries, from, to);
+    if (next !== data.entries && (await persist({ ...data, entries: next })))
+      setUndo({
+        before: data,
+        text: other
+          ? `${title} y ${other} cambiaron de lugar`
+          : `${title} pasó a ${slotName(to)}`,
+      });
+  }
+  function moveMealByKey(key: React.KeyboardEvent, slot: Slot) {
+    const row = { ArrowUp: -1, ArrowDown: 1 }[key.key];
+    const column = { ArrowLeft: -1, ArrowRight: 1 }[key.key];
+    if (!row && !column) return;
+    key.preventDefault();
+    const meal = meals[meals.indexOf(slot.meal) + (row ?? 0)];
+    if (meal)
+      void dropMeal(slot, { date: addDays(slot.date, column ?? 0), meal });
   }
   function copyBudget() {
     const week = weekStart(date);
@@ -290,7 +317,17 @@ export function Workspace({
         ? a.values.time.localeCompare(b.values.time)
         : when(b).localeCompare(when(a)),
     );
-  const shown = view === "due" ? sortDeadlines(sorted, localDate()) : sorted;
+  const shown =
+    view === "due"
+      ? sortDeadlines(sorted, localDate())
+      : view === "shopping"
+        ? // Lo pendiente primero; `sort` conserva el orden dentro de cada grupo.
+          [...sorted].sort(
+            (a, b) =>
+              Number(a.values.status === "Comprado") -
+              Number(b.values.status === "Comprado"),
+          )
+        : sorted;
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart(date), i));
   const record = (e: Entry) => {
     const flag = doneFlags[e.kind];
@@ -501,8 +538,41 @@ export function Workspace({
       )}
       {health && main && <HealthPanel {...panel} save={save} water={water()} />}
       {module === "projects" && <ProjectsPanel entries={data.entries} />}
-      {module === "food" && (
-        <FoodPanel {...panel} onShopping={() => void shopping()} />
+      {view === "menu" && (
+        <MenuWeek
+          entries={data.entries}
+          week={week}
+          date={date}
+          busy={busy}
+          over={
+            dragging && target ? slotKey(mealTarget(dragging.id, target)) : ""
+          }
+          lifted={dragging?.id ?? ""}
+          dayName={dayName}
+          onGrip={(e, slot, title) => start(e, slotKey(slot), title)}
+          onMove={moveMealByKey}
+          onAdd={(slot) => create("menu", { ...slot, day: dayOf(slot.date) })}
+          onEdit={(entry) => edit(structuredClone(entry))}
+          onEmpty={(slot) => save(setSlot(data.entries, slot, null))}
+          onReset={(slot) => save(resetSlot(data.entries, slot))}
+          onDelete={remove}
+        />
+      )}
+      {view === "shopping" && (
+        <ShoppingPanel
+          entries={data.entries}
+          busy={busy}
+          onList={() => void shopping()}
+          onClear={() => {
+            if (window.confirm("¿Borrar de la lista lo ya comprado?"))
+              save(
+                data.entries.filter(
+                  (e) =>
+                    e.kind !== "shopping" || e.values.status !== "Comprado",
+                ),
+              );
+          }}
+        />
       )}
       {module === "home" && <HomePanel {...panel} save={save} />}
       {isHabitArea(module) && main && (
@@ -524,7 +594,7 @@ export function Workspace({
           <button disabled={busy} onClick={() => create("bill")}>
             + Pago fijo
           </button>
-        ) : ["months", "cycle", "moods", "words"].includes(
+        ) : ["months", "cycle", "moods", "words", "menu"].includes(
             view,
           ) ? null : finances ? (
           <>
@@ -574,15 +644,28 @@ export function Workspace({
           entries={data.entries}
           busy={busy}
           onCancel={() => setDraft(null)}
-          onSave={(entry) =>
-            persist({
+          onSave={async (entry) => {
+            const entries =
+              entry.kind === "menu"
+                ? saveMeal(data.entries, entry)
+                : data.entries;
+            const saved = await persist({
               ...data,
               // Editar conserva el lugar del registro.
-              entries: data.entries.some((x) => x.id === entry.id)
-                ? data.entries.map((x) => (x.id === entry.id ? entry : x))
-                : [...data.entries, entry],
-            })
-          }
+              entries: entries.some((x) => x.id === entry.id)
+                ? entries.map((x) => (x.id === entry.id ? entry : x))
+                : [...entries, entry],
+            });
+            // Regresa a la comida que se acaba de planear.
+            const { date: day, meal } = draft.values;
+            if (saved && entry.kind === "menu" && day)
+              requestAnimationFrame(() =>
+                document
+                  .querySelector(`[data-time="${day}|${meal}"]`)
+                  ?.scrollIntoView({ block: "center" }),
+              );
+            return saved;
+          }}
         />
       )}
       {error && <p role="alert">{error}</p>}
@@ -593,7 +676,11 @@ export function Workspace({
               ? "Tareas y exámenes"
               : view === "words"
                 ? "Todas tus palabras"
-                : "Registros"}
+                : view === "shopping"
+                  ? "Tu lista"
+                  : view === "recipes"
+                    ? "Tus recetas"
+                    : "Registros"}
           </h2>
           {kinds.length > 1 && (
             <select
@@ -615,7 +702,7 @@ export function Workspace({
           )}
         </div>
       )}
-      {!shown.length && !calendar && main && (
+      {!shown.length && !calendar && main && kinds.length > 0 && (
         <p className="muted">Aún no hay registros.</p>
       )}
       {calendar && shown.some((e) => week.includes(e.values.date)) && (
@@ -644,20 +731,18 @@ export function Workspace({
           })}
         </div>
       ) : (
-        <div className="records">{shown.slice(0, limit).map(record)}</div>
+        <div className="records">
+          {(view === "shopping" ? shown : shown.slice(0, limit)).map(record)}
+        </div>
       )}
-      {!calendar && shown.length > limit && (
+      {!calendar && view !== "shopping" && shown.length > limit && (
         <button className="quiet-button" onClick={() => setLimit(limit + 20)}>
           Ver más ({shown.length - limit})
         </button>
       )}
       {dragging && (
         <DragGhost ref={ghost} title={dragging.title} below={dragging.onStrip}>
-          {!over
-            ? "Suelta en un día"
-            : over === from
-              ? "Se queda en este día"
-              : `Pasar al ${dayName(over).toLowerCase()}`}
+          {ghostText()}
         </DragGhost>
       )}
       {undo && !dragging && (
@@ -680,6 +765,11 @@ const pageViews: Record<
     pots: { name: financeViews.pots, kinds: ["saving"] },
     bills: { name: financeViews.bills, kinds: ["bill"] },
     months: { name: financeViews.months, kinds: [] },
+  },
+  food: {
+    menu: { name: foodViews.menu, kinds: [] },
+    shopping: { name: foodViews.shopping, kinds: ["shopping"] },
+    recipes: { name: foodViews.recipes, kinds: ["recipe"] },
   },
   languages: {
     practice: { name: languageViews.practice, kinds: ["language"] },
@@ -722,6 +812,10 @@ const doneFlags: Record<string, [string, string] | undefined> = {
   projectTask: ["Pendiente", "Hecho"],
   exam: ["Pendiente", "Hecho"],
 };
+const count = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
+const slotName = ({ date, meal }: Slot) =>
+  `${meal.toLowerCase()} del ${dayName(date).toLowerCase()}`;
 function recordLine(e: Entry, entries: Entry[]): string {
   const v = e.values;
   const parts: Record<string, string[]> = {
@@ -744,6 +838,14 @@ function recordLine(e: Entry, entries: Entry[]): string {
     ],
     semester: [`Promedio ${v.average}`, v.credits && `${v.credits} créditos`],
     subject: [v.semester, v.grade && `Calificación ${v.grade}`],
+    shopping: [v.notes.split("\n")[0]],
+    recipe: [
+      count(
+        v.ingredients?.split("\n").filter((x) => x.trim()).length ?? 0,
+        "ingrediente",
+        "ingredientes",
+      ),
+    ],
     menu: [v.meal, v.date ? "" : v.day],
     chore: [v.day],
     project: [v.stage],

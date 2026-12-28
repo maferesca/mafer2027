@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Icon } from "../../components/Icon";
 import { localDate, weekStart } from "../../lib/data";
-import { menuFor, weightedGrade } from "./schema";
 import type { Entry } from "./schema";
 import { healthValue, putHealth } from "./health";
 import type { Tracker } from "./health";
@@ -304,33 +303,6 @@ export function ProjectsPanel({ entries }: { entries: Entry[] }) {
           );
         })}
       </ul>
-    </section>
-  );
-}
-export function FoodPanel({
-  entries,
-  date,
-  busy,
-  onShopping,
-}: Omit<Props, "save"> & { onShopping: () => void }) {
-  const menu = menuFor(entries, date);
-  return (
-    <section className="panel-card">
-      <h2>Menú del día</h2>
-      <dl className="menu">
-        {["Desayuno", "Comida", "Cena"].map((meal) => (
-          <div key={meal}>
-            <dt>{meal}</dt>
-            <dd>
-              {menu.find((e) => e.values.meal === meal)?.values.title ??
-                "Sin planear"}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <button disabled={busy} onClick={onShopping}>
-        Hacer lista de compras de 7 días
-      </button>
     </section>
   );
 }

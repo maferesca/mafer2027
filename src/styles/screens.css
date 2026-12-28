@@ -497,22 +497,6 @@
   font-size: 1.125rem;
   font-weight: 600;
 }
-.menu {
-  margin: 8px 0 14px;
-}
-.menu > div {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  align-items: baseline;
-  padding: 9px 0;
-}
-.menu > div + div {
-  border-top: 1px solid var(--line);
-}
-.menu dd {
-  margin: 0;
-  font-weight: 500;
-}
 .bars {
   list-style: none;
   margin: 12px 0 0;
@@ -1524,5 +1508,84 @@ strong.workout {
   margin: 10px 0 0;
   font-size: 13px;
   color: var(--wine);
+  overflow-wrap: anywhere;
+}
+/* Menú de la semana */
+.menu-day {
+  margin: 14px 0;
+  scroll-margin: 110px;
+}
+.menu-day h3 {
+  margin: 0 0 6px;
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.menu-day.selected h3 {
+  color: var(--wine);
+}
+.menu-day ul {
+  margin: 0;
+  padding: 0 4px 0 18px;
+  border-radius: 24px;
+  background: var(--paper);
+  list-style: none;
+}
+.menu-day li {
+  display: flex;
+  align-items: flex-start;
+}
+.menu-day li + li {
+  border-top: 1px solid var(--line);
+}
+.menu-day li.over {
+  border-radius: 20px;
+  outline: 2.5px solid var(--rose);
+  background: var(--blush);
+}
+.workspace-panel .menu-day details {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.workspace-panel .menu-day summary,
+.workspace-panel .menu-empty {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  align-items: center;
+  min-height: 52px;
+  padding: 6px 0;
+  line-height: 1.35;
+  list-style: none;
+}
+.menu-day summary::-webkit-details-marker {
+  display: none;
+}
+.menu-day summary strong {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.menu-day small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.workspace-panel .menu-empty {
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-weight: 400;
+  text-align: left;
+}
+.menu-more {
+  padding-bottom: 14px;
+}
+.menu-more p {
+  margin: 4px 0 8px;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
