@@ -9,6 +9,7 @@ import {
 } from "../../lib/data";
 import type { Data, Habit } from "../../lib/data";
 import { Beach } from "./Beach";
+import { Habits } from "../habits/Habits";
 import { DateStrip } from "../../components/DateStrip";
 import {
   agendaItems,
@@ -200,6 +201,7 @@ export function Today({
   scene: ReturnType<typeof useScene>;
 }) {
   const [allHabits, setAllHabits] = useState(false);
+  const [editing, setEditing] = useState(false);
   // Lo recién completado sigue a la vista para poder deshacerlo.
   const [recent, setRecent] = useState<string[]>([]);
   const now = new Date();
@@ -245,7 +247,14 @@ export function Today({
         </div>
       </header>
       <div className="scene-bar">
-        <button className="garden-count" onClick={() => open("habits")}>
+        <button
+          className="garden-count"
+          onClick={() =>
+            document
+              .getElementById("mis-habitos")
+              ?.scrollIntoView({ behavior: "smooth" })
+          }
+        >
           <Icon name="flower" />
           <span>
             {!daily.target
@@ -309,14 +318,20 @@ export function Today({
           <p className="muted">Nada pendiente. Disfruta la playa.</p>
         )}
       </section>
-      <section>
+      <section id="mis-habitos">
         <div className="section-heading">
           <h2>Hábitos</h2>
-          <button className="quiet-button" onClick={() => open("habits")}>
-            {habits.length ? "Editar" : "Crear"}
+          <button
+            className="quiet-button"
+            aria-expanded={editing}
+            onClick={() => setEditing(!editing)}
+          >
+            {editing ? "Listo" : habits.length ? "Editar" : "Crear"}
           </button>
         </div>
-        {habits.length ? (
+        {editing ? (
+          <Habits data={data} busy={busy} commit={commit} date={date} />
+        ) : habits.length ? (
           <div className="habit-tiles">
             {(allHabits ? habits : habits.slice(0, visibleHabits)).map(
               (h, i) => (
@@ -335,7 +350,7 @@ export function Today({
         ) : (
           <p className="muted">Cada hábito cumplido abre una flor.</p>
         )}
-        {habits.length > visibleHabits && (
+        {!editing && habits.length > visibleHabits && (
           <button
             className="quiet-button"
             aria-expanded={allHabits}

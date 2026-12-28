@@ -1098,3 +1098,18 @@
   outline: 2.5px solid var(--rose);
   background: var(--blush);
 }
+/* Hábitos dentro de cada página */
+.habits-panel .section-heading {
+  gap: 12px;
+}
+.habits-panel .habit-summary {
+  flex: 1;
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+.workspace-panel .habits-panel {
+  margin: 24px 0;
+}
+#mis-habitos {
+  scroll-margin-top: 16px;
+}

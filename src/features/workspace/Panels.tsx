@@ -248,14 +248,41 @@ const mouths = [
   "M14 24c4 4 8 4 12 0",
   "M12 23c4 8 12 8 16 0z",
 ];
-export function HealthPanel({ entries, date, busy, save }: Props) {
-  const water = healthValue(entries, "water", date) ?? 0;
+/** Agua del día: el hábito si existe, o un registro de salud si no. */
+export interface Water {
+  value: number;
+  target: number;
+  unit: string;
+  step: number;
+  put: (value: number) => void;
+}
+export function HealthPanel({
+  entries,
+  date,
+  busy,
+  save,
+  water: linked,
+}: Props & { water: Water | null }) {
+  const {
+    value: water,
+    target,
+    unit,
+    step,
+    put: putWater,
+  }: Water = linked ?? {
+    value: healthValue(entries, "water", date) ?? 0,
+    target: 8,
+    unit: "vasos",
+    step: 1,
+    put: (value) => put("water", value),
+  };
   const sleep = healthValue(entries, "sleep", date);
   const mood = healthValue(entries, "mood", date);
   const locked = busy || date > localDate();
   const put = (tracker: Tracker, value: number) =>
     save(putHealth(entries, tracker, date, value));
-  const level = Math.min(1, water / 8);
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const level = Math.min(1, water / target);
   // La luna recorre un arco de 0 a 12 horas.
   const angle = Math.PI * (1 - Math.min(12, sleep ?? 0) / 12);
   const moon = { x: 70 + Math.cos(angle) * 54, y: 72 - Math.sin(angle) * 54 };
@@ -279,21 +306,23 @@ export function HealthPanel({ entries, date, busy, save }: Props) {
           </g>
           <path d="M42 6h56l-8 80H50z" className="jar-edge" />
         </svg>
-        <p className="tracker-value">{water} de 8 vasos</p>
+        <p className="tracker-value">
+          {water} de {target} {unit}
+        </p>
         <div className="habit-amount">
           <button
-            aria-label="Quitar un vaso"
+            aria-label={`Quitar ${step} ${unit}`}
             disabled={locked || water <= 0}
-            onClick={() => put("water", Math.max(0, water - 1))}
+            onClick={() => putWater(Math.max(0, round(water - step)))}
           >
             −
           </button>
           <button
-            aria-label="Sumar un vaso"
+            aria-label={`Sumar ${step} ${unit}`}
             disabled={locked}
-            onClick={() => put("water", water + 1)}
+            onClick={() => putWater(round(water + step))}
           >
-            + 1
+            + {step}
           </button>
         </div>
       </section>

@@ -2,7 +2,7 @@ import type { Data } from "../../lib/data";
 import { localDate } from "../../lib/data";
 import { AreaArt } from "../../components/AreaArt";
 import { moduleActive } from "../workspace/schema";
-import { areaLine, dailyHabits } from "./metrics";
+import { areaLine } from "./metrics";
 const tiles = [
   ["finances", "Finanzas"],
   ["health", "Salud"],
@@ -21,27 +21,12 @@ export function LifeAreas({
   open: (id: string) => void;
 }) {
   const today = localDate();
-  const habits = dailyHabits(data, today);
   return (
     <>
       <h1>
         Mis <em>ámbitos</em>
       </h1>
       <div className="area-grid">
-        <button
-          className="area-tile area-wide tint-0"
-          onClick={() => open("habits")}
-        >
-          <AreaArt name="habits" />
-          <span>
-            <strong>Mis hábitos</strong>
-            <small>
-              {habits.target
-                ? `${habits.value} de ${habits.target} en flor hoy`
-                : "Lo que quieres repetir cada día"}
-            </small>
-          </span>
-        </button>
         <button
           className="area-tile area-wide tint-3"
           onClick={() => open("vision")}

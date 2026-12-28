@@ -1,3 +1,5 @@
+import { habitArea } from "../habits/areas.ts";
+import type { HabitArea } from "../habits/areas.ts";
 import {
   dayBlocks,
   habitProgress,
@@ -6,8 +8,9 @@ import {
 } from "../../lib/data.ts";
 import type { Data, Habit } from "../../lib/data.ts";
 import { financeSummary, menuFor, weightedGrade } from "../workspace/schema.ts";
-export function dailyHabits(data: Data, date: string) {
+export function dailyHabits(data: Data, date: string, area?: HabitArea) {
   const habits = data.habits
+    .filter((h) => !area || habitArea(h) === area)
     .filter((h) => h.from <= date && h.kind !== "sessions")
     .filter((h) => !habitProgress(data, h, date).paused);
   return {
@@ -144,8 +147,12 @@ export function areaLine(data: Data, id: string, date: string): string {
     date,
   );
   switch (id) {
-    case "health":
-      return count(value, "registro hoy", "registros hoy");
+    case "health": {
+      const habits = dailyHabits(data, date, "health");
+      return habits.target
+        ? `${habits.value} de ${count(habits.target, "hábito", "hábitos")} hoy`
+        : count(value, "registro hoy", "registros hoy");
+    }
     case "languages":
       return `${value} min esta semana`;
     case "projects":

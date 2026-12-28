@@ -1,8 +1,18 @@
 import { EntryEditor } from "./EntryEditor";
 import { useState } from "react";
-import { localDate, validateData, weekStart } from "../../lib/data";
+import {
+  localDate,
+  putHabitRecord,
+  validateData,
+  weekStart,
+} from "../../lib/data";
 import type { Data } from "../../lib/data";
 import { specs, menuFor } from "./schema";
+import { Habits } from "../habits/Habits";
+import { isHabitArea, waterHabit } from "../habits/areas";
+import { amountStep } from "../dashboard/metrics";
+import { healthValue } from "./health";
+import type { Water } from "./Panels";
 import { DateStrip } from "../../components/DateStrip";
 import { Icon } from "../../components/Icon";
 import { money, shortDate } from "../../lib/format";
@@ -202,6 +212,32 @@ export function Workspace({
     if (window.confirm("¿Eliminar este registro?"))
       save(data.entries.filter((x) => x.id !== entry.id));
   }
+  const glass = module === "health" ? waterHabit(data, date) : undefined;
+  function water(): Water | null {
+    if (!glass) return null;
+    const record = data.habitRecords.find(
+      (r) => r.habitId === glass.id && r.date === date,
+    );
+    // Los vasos anotados antes de unirlos cuentan hasta el primer cambio.
+    const noted = /^vasos?$/i.test(glass.unit)
+      ? healthValue(data.entries, "water", date)
+      : null;
+    return {
+      value: record?.value ?? noted ?? 0,
+      target: glass.target,
+      unit: glass.unit,
+      step: amountStep(glass.target),
+      put: (value) =>
+        void persist(
+          putHabitRecord(data, {
+            habitId: glass.id,
+            date,
+            value,
+            paused: record?.paused ?? false,
+          }),
+        ),
+    };
+  }
   const panel = { entries: data.entries, date, busy };
   const when = (e: Entry) =>
     e.values.date || e.values.week || e.values.due || e.values.from || "";
@@ -325,12 +361,24 @@ export function Workspace({
       )}
       {module === "university" && <UniversityPanel entries={data.entries} />}
       {module === "languages" && <LanguagesPanel {...panel} />}
-      {module === "health" && <HealthPanel {...panel} save={save} />}
+      {module === "health" && (
+        <HealthPanel {...panel} save={save} water={water()} />
+      )}
       {module === "projects" && <ProjectsPanel entries={data.entries} />}
       {module === "food" && (
         <FoodPanel {...panel} onShopping={() => void shopping()} />
       )}
       {module === "home" && <HomePanel {...panel} save={save} />}
+      {isHabitArea(module) && (
+        <Habits
+          data={data}
+          busy={busy}
+          commit={persist}
+          date={date}
+          area={module}
+          inGlass={glass?.id}
+        />
+      )}
       <div className="capture-shortcuts">
         {module === "finances" ? (
           <>

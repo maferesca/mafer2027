@@ -11,7 +11,6 @@ import { NavBar } from "../components/NavBar";
 import { PageSky } from "../components/PageSky";
 import { useScene } from "../lib/scene";
 import { Routines } from "../features/routines/Routines";
-import { Habits } from "../features/habits/Habits";
 import { Goals } from "../features/goals/Goals";
 import { Backups } from "../features/backups/Backups";
 import { Workspace } from "../features/workspace/Workspace";
@@ -167,8 +166,6 @@ export function App() {
                 </div>
                 <Backups data={stored.data} busy={busy} commit={commit} />
               </>
-            ) : section === "habits" ? (
-              <Habits data={stored.data} busy={busy} commit={commit} />
             ) : section === "vision" ? (
               <Vision data={stored.data} busy={busy} commit={commit} />
             ) : section === "review" ? (

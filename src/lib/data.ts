@@ -1,4 +1,6 @@
 import { validEntries } from "../features/workspace/schema.ts";
+import { isHabitArea } from "../features/habits/areas.ts";
+import type { HabitArea } from "../features/habits/areas.ts";
 import { validVision } from "../features/vision/board.ts";
 import type { VisionItem } from "../features/vision/board.ts";
 import type { Entry } from "../features/workspace/schema.ts";
@@ -21,6 +23,8 @@ export interface Habit {
   target: number;
   unit: string;
   from: string;
+  /** Página donde vive; si falta, se sugiere por el nombre. */
+  area?: HabitArea;
 }
 export interface HabitRecord {
   habitId: string;
@@ -240,7 +244,9 @@ function validHabits(habits: unknown, records: unknown): boolean {
   if (
     !habits.every(
       (h) =>
-        obj(h, ["id", "name", "kind", "target", "unit", "from"]) &&
+        (obj(h, ["id", "name", "kind", "target", "unit", "from"]) ||
+          (obj(h, ["id", "name", "kind", "target", "unit", "from", "area"]) &&
+            isHabitArea(h.area))) &&
         id(h.id) &&
         typeof h.name === "string" &&
         h.name.trim().length > 0 &&

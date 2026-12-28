@@ -857,3 +857,39 @@ test("mover actividades cambia hora, orden o día sin tocar la semana base", asy
   assert.deepEqual(event.overrides, []);
   assert.equal(moveActivity(data, day, "b", { date: day }), data);
 });
+
+test("los hábitos viven en una página y los anteriores conservan sus datos", async () => {
+  const { habitArea, waterHabit } = await import("../features/habits/areas.ts");
+  const { validateData } = await import("./data.ts");
+  const habit = (name: string, extra = {}) => ({
+    id: name,
+    name,
+    kind: "check" as const,
+    target: 1,
+    unit: "vez",
+    from: "2027-01-01",
+    ...extra,
+  });
+  const areas = {
+    "Tomar agua": "health",
+    "Estudiar alemán": "languages",
+    "Estudiar cálculo": "university",
+    "Regar las plantas": "home",
+    "Ahorrar 20 pesos": "finances",
+    Skincare: "health",
+  };
+  for (const [name, area] of Object.entries(areas))
+    assert.equal(habitArea(habit(name)), area);
+  const water = habit("Tomar agua", { kind: "amount", target: 8 });
+  const data = {
+    ...emptyData(),
+    habits: [water, habit("Leer", { area: "projects" })],
+  } as Data;
+  assert.deepEqual(parseBackup(backupText(data)), data);
+  assert.equal(habitArea(data.habits[1]), "projects");
+  assert.equal(waterHabit(data, "2027-01-02")?.id, "Tomar agua");
+  assert.equal(waterHabit(data, "2026-12-31"), undefined);
+  assert.throws(() =>
+    validateData({ ...data, habits: [habit("x", { area: "otra" })] }),
+  );
+});

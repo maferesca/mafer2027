@@ -100,7 +100,7 @@ Toca una actividad para cambiarla. Si aún no tiene alternativas, selecciona Ele
 
 ## Transiciones de interfaz
 
-La navegación usa crossfade y continuidad del título entre un ámbito y su módulo cuando el navegador admite View Transitions. Los hábitos se marcan en Hoy y se administran desde Ámbitos. La burbuja de la barra inferior se desliza al tocar una pestaña o al arrastrar el dedo sobre la barra; el desenfoque se limita a transiciones y superficies de fondo. Con Reducir movimiento, los cambios son inmediatos. Los navegadores sin esta API mantienen la navegación normal. Cambiar rápidamente de pestaña cancela la animación anterior y conserva el destino más reciente.
+La navegación usa crossfade y continuidad del título entre un ámbito y su módulo cuando el navegador admite View Transitions. Los hábitos se marcan y editan en Hoy, y cada uno vive además en la página de su ámbito. La burbuja de la barra inferior se desliza al tocar una pestaña o al arrastrar el dedo sobre la barra; el desenfoque se limita a transiciones y superficies de fondo. Con Reducir movimiento, los cambios son inmediatos. Los navegadores sin esta API mantienen la navegación normal. Cambiar rápidamente de pestaña cancela la animación anterior y conserva el destino más reciente.
 
 El crossfade captura solo el viewport y anima opacidad, sin filtros ni interpolación de la altura de las páginas. El título compartido usa una sola imagen y solo enlaza títulos visibles con el mismo texto; los títulos diferentes hacen fundido normal. La selección de tarjetas no dispara capturas mientras desplaza el detalle.
 
@@ -112,7 +112,7 @@ La captura rápida interpreta frases como `dentista martes 4pm`: con hora crea u
 
 ## Ámbitos y registros rápidos
 
-Cada ámbito se abre directamente desde su tarjeta. Salud permite anotar agua, sueño y ánimo con un toque; se guardan como registros de salud normales (`vasos`, `horas`, `de 5`), uno por fecha, y no se suman a los hábitos. El frasco de Finanzas compara el ahorro neto de la semana con el ahorro ideal del presupuesto. En Metas, cada pendiente vinculado es un paso del camino.
+Cada ámbito se abre directamente desde su tarjeta. Salud permite anotar agua, sueño y ánimo con un toque; se guardan como registros de salud normales (`vasos`, `horas`, `de 5`), uno por fecha. Si hay un hábito de cantidad con «agua» en el nombre, el vaso usa ese hábito y se anota una sola vez. Un hábito sin página elegida se coloca según su nombre, o en Salud si no hay pistas; se cambia en «Más opciones». El frasco de Finanzas compara el ahorro neto de la semana con el ahorro ideal del presupuesto. En Metas, cada pendiente vinculado es un paso del camino.
 
 ## Pases de descanso y tablero
 

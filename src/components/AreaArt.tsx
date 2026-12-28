@@ -107,51 +107,6 @@ const art: Record<string, ReactNode> = {
       <path d="m46 4 14 14 2-4L50 2z" fill="#b0764f" />
     </>
   ),
-  habits: (
-    <>
-      <path d="M32 30v30" stroke="#2f7a5c" strokeWidth="4" fill="none" />
-      <path
-        d="M32 52c-12 1-16-5-17-11 9-1 16 3 17 11zM32 56c10 1 15-4 16-10-9-1-15 3-16 10z"
-        fill="#2f7a5c"
-      />
-      <circle
-        cx="32"
-        cy="17"
-        r="8"
-        fill="#f2557a"
-        transform="rotate(0 32 26)"
-      />
-      <circle
-        cx="32"
-        cy="17"
-        r="8"
-        fill="#f2557a"
-        transform="rotate(72 32 26)"
-      />
-      <circle
-        cx="32"
-        cy="17"
-        r="8"
-        fill="#f2557a"
-        transform="rotate(144 32 26)"
-      />
-      <circle
-        cx="32"
-        cy="17"
-        r="8"
-        fill="#f2557a"
-        transform="rotate(216 32 26)"
-      />
-      <circle
-        cx="32"
-        cy="17"
-        r="8"
-        fill="#f2557a"
-        transform="rotate(288 32 26)"
-      />
-      <circle cx="32" cy="26" r="6" fill="#ffc145" />
-    </>
-  ),
   vision: (
     <>
       <g transform="rotate(-9 24 32)">

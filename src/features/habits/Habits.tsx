@@ -6,10 +6,11 @@ import {
   validateData,
   weekStart,
 } from "../../lib/data";
-import { DateStrip } from "../../components/DateStrip";
 import { Icon } from "../../components/Icon";
 import { Flower } from "../dashboard/Beach";
 import { amountStep, habitStreak } from "../dashboard/metrics";
+import { guessArea, habitArea, habitAreas } from "./areas";
+import type { HabitArea } from "./areas";
 import type { Data, Habit } from "../../lib/data";
 type Props = {
   data: Data;
@@ -23,7 +24,8 @@ function HabitCard({
   date,
   busy,
   commit,
-}: { habit: Habit; index: number; date: string } & Props) {
+  inGlass,
+}: { habit: Habit; index: number; date: string; inGlass: boolean } & Props) {
   const record = data.habitRecords.find(
     (r) => r.habitId === habit.id && r.date === date,
   );
@@ -88,7 +90,8 @@ function HabitCard({
           {summary}
         </button>
       )}
-      {habit.kind === "amount" && (
+      {inGlass && <p className="pass-progress">Se suma con el vaso de agua</p>}
+      {habit.kind === "amount" && !inGlass && (
         <div className="habit-amount">
           <button
             aria-label={`Quitar ${step} ${habit.unit}`}
@@ -134,6 +137,23 @@ function HabitCard({
         ))}
       <details className="habit-more">
         <summary>Más opciones</summary>
+        <label>
+          Página
+          <AreaSelect
+            value={habitArea(habit)}
+            disabled={busy}
+            onChange={(area) =>
+              void commit(
+                validateData({
+                  ...data,
+                  habits: data.habits.map((h) =>
+                    h.id === habit.id ? { ...h, area } : h,
+                  ),
+                }),
+              )
+            }
+          />
+        </label>
         {habit.kind === "amount" && (
           <form
             onSubmit={(e) => {
@@ -190,6 +210,29 @@ function HabitCard({
     </article>
   );
 }
+function AreaSelect({
+  value,
+  disabled,
+  onChange,
+}: {
+  value: HabitArea;
+  disabled: boolean;
+  onChange: (area: HabitArea) => void;
+}) {
+  return (
+    <select
+      value={value}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.value as HabitArea)}
+    >
+      {Object.entries(habitAreas).map(([id, name]) => (
+        <option key={id} value={id}>
+          {name}
+        </option>
+      ))}
+    </select>
+  );
+}
 function WeekDots({
   habit,
   data,
@@ -236,16 +279,28 @@ function WeekDots({
     </div>
   );
 }
-export function Habits({ data, busy, commit }: Props) {
-  const [date, setDate] = useState(localDate());
-  const [creating, setCreating] = useState(false);
+/** Hábitos de una página, o todos cuando se editan desde Hoy. */
+export function Habits({
+  data,
+  busy,
+  commit,
+  date,
+  area,
+  inGlass,
+}: Props & { date: string; area?: HabitArea; inGlass?: string }) {
+  const future = date > localDate();
+  const [creating, setCreating] = useState(!area && !data.habits.length);
+  // Sin elegir página, se sugiere una mientras se escribe el nombre.
+  const [chosen, setChosen] = useState<HabitArea | null>(area ?? null);
   const [name, setName] = useState("");
   const [kind, setKind] = useState<Habit["kind"]>("check");
   const [target, setTarget] = useState("1");
   const [unit, setUnit] = useState("min");
   const [from, setFrom] = useState(localDate());
   const [error, setError] = useState("");
-  const active = data.habits.filter((h) => h.from <= date);
+  const active = data.habits.filter(
+    (h) => h.from <= date && (!area || habitArea(h) === area),
+  );
   const daily = active.filter(
     (h) => h.kind !== "sessions" && !habitProgress(data, h, date).paused,
   );
@@ -269,11 +324,13 @@ export function Habits({ data, busy, commit }: Props) {
               ? "sesiones"
               : "vez",
         from,
+        area: chosen ?? guessArea(name),
       };
       const next = validateData({ ...data, habits: [...data.habits, habit] });
       if (await commit(next)) {
         setCreating(false);
         setName("");
+        setChosen(area ?? null);
         setTarget("1");
       }
     } catch (e) {
@@ -282,14 +339,11 @@ export function Habits({ data, busy, commit }: Props) {
   }
   return (
     <section className="habits-panel">
-      <h1>
-        Mis <em>hábitos</em>
-      </h1>
-      <DateStrip date={date} onChange={setDate} max={localDate()} />
       <div className="section-heading">
+        {area && <h2>Hábitos</h2>}
         <p className="habit-summary">
           {!daily.length
-            ? "Sin hábitos diarios"
+            ? ""
             : complete === daily.length
               ? "¡Todo en flor!"
               : `${complete} de ${daily.length} en flor`}
@@ -309,6 +363,14 @@ export function Habits({ data, busy, commit }: Props) {
                 maxLength={80}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+            <label>
+              Página
+              <AreaSelect
+                value={chosen ?? guessArea(name)}
+                disabled={busy}
+                onChange={setChosen}
               />
             </label>
             <label>
@@ -368,19 +430,20 @@ export function Habits({ data, busy, commit }: Props) {
           {error && <p role="alert">{error}</p>}
         </form>
       )}
-      {!active.length && (
-        <p className="status-note">Todavía no hay hábitos para este día.</p>
+      {!active.length && !creating && (
+        <p className="muted">Agrega algo que quieras repetir.</p>
       )}
       <div className="habit-list">
-        {active.map((h, i) => (
+        {active.map((h) => (
           <HabitCard
             key={`${h.id}-${date}-${data.habitRecords.find((r) => r.habitId === h.id && r.date === date)?.value ?? 0}`}
             habit={h}
-            index={i}
+            index={data.habits.indexOf(h)}
             date={date}
             data={data}
-            busy={busy}
+            busy={busy || future}
             commit={commit}
+            inGlass={h.id === inGlass}
           />
         ))}
       </div>
