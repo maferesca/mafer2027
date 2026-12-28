@@ -1238,3 +1238,63 @@ test("el historial combina semestres por materias y promedios anotados", async (
     "10",
   ]);
 });
+
+test("las palabras se repasan más seguido si se fallan y cuentan para la racha", async () => {
+  const w = await import("../features/workspace/words.ts");
+  const { validEntries } = await import("../features/workspace/schema.ts");
+  const day = "2027-01-10";
+  let list = w.addWord([], " schön ", "bonito", "Alemán");
+  list = w.addWord(list, "schon", "ya", "aleman");
+  assert.equal(w.findWord(list, "Schön", "ALEMÁN")?.id, list[0].id);
+  assert.equal(w.findWord(list, "schön", "Inglés"), undefined);
+  assert.deepEqual(w.languageNames(list), ["aleman"]);
+  assert.equal(w.dueWords(w.wordsOf(list), day).length, 2);
+  const first = () => list[0];
+  // Cada acierto espera más: 1, 3, 7, 14 y 30 días.
+  const waits = [
+    "2027-01-11",
+    "2027-01-14",
+    "2027-01-21",
+    "2027-02-04",
+    "2027-03-06",
+    "2027-04-05",
+  ];
+  let today = day;
+  for (const next of waits) {
+    list = w.answerWord(list, first(), true, today);
+    assert.equal(first().values.next, next);
+    today = next;
+  }
+  assert.equal(w.isLearned(first()), true);
+  list = w.answerWord(list, first(), false, today);
+  assert.deepEqual([first().values.box, first().values.next], ["0", today]);
+  assert.equal(validEntries(list), true);
+  // Seis aciertos y un fallo en días distintos; otra respuesta no suma día.
+  list = w.answerWord(list, list[1], true, today);
+  const days = list.filter((e) => e.kind === "wordDay");
+  assert.equal(days.length, 7);
+  assert.equal(days.at(-1)?.values.count, "2");
+  const session = (date: string) => ({
+    id: date,
+    kind: "language",
+    values: {
+      title: "Alemán",
+      date,
+      minutes: "20",
+      resource: "",
+      level: "",
+      notes: "",
+    },
+  });
+  const all = [...list, session("2027-01-09"), session("2027-01-12")];
+  assert.deepEqual(w.languageStreak(all, "Alemán", "2027-01-12"), {
+    count: 4,
+    done: true,
+  });
+  assert.deepEqual(w.languageStreak(all, "Alemán", "2027-01-13"), {
+    count: 4,
+    done: false,
+  });
+  assert.equal(w.languageStreak(all, "Alemán", "2027-01-16").count, 0);
+  assert.equal(w.languageStreak(all, "Inglés", "2027-01-12").count, 0);
+});

@@ -30,6 +30,7 @@ import {
   universityViews,
 } from "./UniversityPanels";
 import { deadlineText, sortDeadlines } from "./university";
+import { StreakPanel, WordsPanel, languageViews } from "./LanguagePanels";
 import { Habits } from "../habits/Habits";
 import { isHabitArea, waterHabit } from "../habits/areas";
 import { amountStep } from "../dashboard/metrics";
@@ -468,7 +469,22 @@ export function Workspace({
           }
         />
       )}
-      {module === "languages" && <LanguagesPanel {...panel} />}
+      {view === "practice" && (
+        <>
+          <StreakPanel
+            entries={data.entries}
+            onReview={() => setView("words")}
+          />
+          <LanguagesPanel {...panel} />
+        </>
+      )}
+      {view === "words" && (
+        <WordsPanel
+          entries={data.entries}
+          busy={busy}
+          onSave={(entries) => persist({ ...data, entries })}
+        />
+      )}
       {view === "workouts" && (
         <WorkoutsPanel
           {...panel}
@@ -508,7 +524,9 @@ export function Workspace({
           <button disabled={busy} onClick={() => create("bill")}>
             + Pago fijo
           </button>
-        ) : ["months", "cycle", "moods"].includes(view) ? null : finances ? (
+        ) : ["months", "cycle", "moods", "words"].includes(
+            view,
+          ) ? null : finances ? (
           <>
             <button
               disabled={busy}
@@ -570,7 +588,13 @@ export function Workspace({
       {error && <p role="alert">{error}</p>}
       {entries.length > 0 && !calendar && (
         <div className="section-heading">
-          <h2>{view === "due" ? "Tareas y exámenes" : "Registros"}</h2>
+          <h2>
+            {view === "due"
+              ? "Tareas y exámenes"
+              : view === "words"
+                ? "Todas tus palabras"
+                : "Registros"}
+          </h2>
           {kinds.length > 1 && (
             <select
               className="record-filter"
@@ -657,6 +681,10 @@ const pageViews: Record<
     bills: { name: financeViews.bills, kinds: ["bill"] },
     months: { name: financeViews.months, kinds: [] },
   },
+  languages: {
+    practice: { name: languageViews.practice, kinds: ["language"] },
+    words: { name: languageViews.words, kinds: ["word"] },
+  },
   university: {
     due: { name: universityViews.due, kinds: ["exam"] },
     subjects: { name: universityViews.subjects, kinds: ["subject"] },
@@ -699,6 +727,7 @@ function recordLine(e: Entry, entries: Entry[]): string {
   const parts: Record<string, string[]> = {
     movement: [money(Math.round(Number(v.amount) * 100)), v.type],
     language: [`${v.minutes} min`],
+    word: [v.meaning, v.language],
     health: [`${v.value} ${v.unit}`],
     event: [v.time, v.place],
     saving: [money(Math.round(Number(v.target) * 100)), v.status],

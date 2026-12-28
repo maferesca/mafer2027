@@ -200,6 +200,27 @@ export const specs: Record<string, Spec> = {
       note,
     ],
   },
+  word: {
+    name: "Palabra",
+    module: "languages",
+    fields: [
+      text("title", "Palabra", true),
+      text("meaning", "Qué significa", true),
+      text("language", "Idioma", true),
+      note,
+      { ...num("box", "Nivel", 0, 5, false), optional: true, hidden: true },
+      { ...date("next", "Próximo repaso"), optional: true, hidden: true },
+    ],
+  },
+  wordDay: {
+    name: "Repaso de palabras",
+    module: "languages",
+    fields: [
+      text("title", "Idioma", true),
+      { ...date("date", "Fecha"), required: true },
+      num("count", "Palabras repasadas", 1),
+    ],
+  },
   opportunity: {
     name: "Oportunidad",
     module: "opportunities",

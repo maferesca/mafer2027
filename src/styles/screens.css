@@ -1424,3 +1424,105 @@ strong.workout {
   font-size: 1.4rem;
   font-variant-numeric: tabular-nums;
 }
+/* Idiomas */
+.streak-list {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.streak-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+}
+.streak-list li + li {
+  border-top: 1px solid var(--line);
+}
+.streak-list span {
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.streak-list small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.streak-list strong {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.streak-list .icon {
+  width: 20px;
+  color: var(--rose);
+}
+.language-picks {
+  margin: 4px 0 14px;
+}
+.workspace-panel .flash {
+  width: 100%;
+  min-height: 190px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 14px 0 12px;
+  padding: 20px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--blush);
+  color: var(--ink);
+  text-align: center;
+}
+.flash strong {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.flash span {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.flash.open span {
+  color: var(--ink);
+  font-size: 1.2rem;
+}
+.flash small {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.flash-answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.workspace-panel .flash-answers button {
+  min-width: 0;
+  padding: 0 8px;
+}
+.word-form label {
+  display: block;
+  margin-top: 12px;
+}
+.word-form input {
+  width: 100%;
+}
+.word-form .primary {
+  width: 100%;
+  margin-top: 16px;
+}
+.word-form p {
+  min-height: 20px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--wine);
+  overflow-wrap: anywhere;
+}

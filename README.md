@@ -133,3 +133,7 @@ Salud tiene cuatro vistas. Marcar una rutina marca también el hábito de ejerci
 ## Entregas y calificaciones
 
 Universidad tiene dos vistas. En Entregas, lo pendiente se ordena por fecha; en Hoy salen los exámenes a siete días y las tareas y proyectos a tres. En Materias, cada evaluación puede llevar porcentaje y calificación (0–100). La calificación necesaria supone que lo que falta del curso completa el 100%. El promedio del semestre usa solo las calificaciones finales, ponderadas por créditos. En Historial, un semestre puede llevar su promedio final anotado o calcularse con sus materias; si tiene ambos, cuenta el anotado. El promedio general incluye solo semestres terminados y se pondera por créditos cuando todos los tienen.
+
+## Palabras y racha
+
+Idiomas tiene dos vistas. En Palabras, cada acierto espacia el repaso (1, 3, 7, 14 y 30 días) y cada fallo devuelve la palabra al final de la fila del mismo día. La racha de un idioma cuenta los días seguidos con una sesión o un repaso; el día en curso sigue abierto.
