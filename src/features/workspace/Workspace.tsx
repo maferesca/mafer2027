@@ -56,7 +56,11 @@ import type { Water } from "./Panels";
 import { DateStrip } from "../../components/DateStrip";
 import { Icon } from "../../components/Icon";
 import { money, shortDate } from "../../lib/format";
-import { HealthPanel, LanguagesPanel, ProjectsPanel } from "./Panels";
+import { HealthPanel, LanguagesPanel } from "./Panels";
+import { ProjectsBoard, projectViews } from "./ProjectPanels";
+import { dropProject, newStep, sortSteps } from "./projects";
+import { OpportunitiesBoard, opportunityViews } from "./OpportunityPanels";
+import { isClosed } from "./opportunities";
 import type { Entry } from "./schema";
 import { DragGhost, Grip, UndoBar, useUndo } from "../../components/Drag";
 import { moveActivity } from "../routines/move";
@@ -223,6 +227,28 @@ export function Workspace({
         "Primero agrega recetas y elígelas en tu menú de los próximos 7 días.",
       );
   }
+  /** Guarda un cambio de un toque; con texto, permite deshacerlo. */
+  async function change(entries: Entry[], text?: string) {
+    setError("");
+    const saved = await persist({ ...data, entries });
+    if (saved && text) setUndo({ before: data, text });
+    return saved;
+  }
+  const replace = (entry: Entry) =>
+    data.entries.map((x) => (x.id === entry.id ? entry : x));
+  function removeProject(project: Entry) {
+    const steps = data.entries.filter(
+      (e) => e.kind === "projectTask" && e.values.project === project.id,
+    ).length;
+    if (
+      window.confirm(
+        steps
+          ? `¿Eliminar este proyecto? También se ${steps === 1 ? "borra su paso" : `borran sus ${steps} pasos`}.`
+          : "¿Eliminar este proyecto?",
+      )
+    )
+      save(dropProject(data.entries, project.id));
+  }
   async function dropTask(key: string, day: string) {
     const task = findTask(data.entries, key);
     if (!task || task.on === day) return;
@@ -348,6 +374,7 @@ export function Workspace({
     e.values.date || e.values.week || e.values.due || e.values.from || "";
   const sorted = entries
     .filter((e) => filter === "all" || e.kind === filter)
+    .filter((e) => view !== "results" || isClosed(e))
     .reverse()
     .sort((a, b) =>
       calendar
@@ -357,14 +384,16 @@ export function Workspace({
   const shown =
     view === "due"
       ? sortDeadlines(sorted, localDate())
-      : view === "shopping"
-        ? // Lo pendiente primero; `sort` conserva el orden dentro de cada grupo.
-          [...sorted].sort(
-            (a, b) =>
-              Number(a.values.status === "Comprado") -
-              Number(b.values.status === "Comprado"),
-          )
-        : sorted;
+      : view === "steps"
+        ? sortSteps(entries)
+        : view === "shopping"
+          ? // Lo pendiente primero; `sort` conserva el orden dentro de cada grupo.
+            [...sorted].sort(
+              (a, b) =>
+                Number(a.values.status === "Comprado") -
+                Number(b.values.status === "Comprado"),
+            )
+          : sorted;
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart(date), i));
   const record = (e: Entry) => {
     const flag = doneFlags[e.kind];
@@ -490,7 +519,9 @@ export function Workspace({
         <MonthNav date={date} onChange={setDate} />
       )}
       {(views
-        ? (main && module !== "university") || view === "workouts"
+        ? (main &&
+            !["university", "projects", "opportunities"].includes(module)) ||
+          view === "workouts"
         : ["food", "home", "calendar", "languages", "health"].includes(
             module,
           )) && (
@@ -574,7 +605,53 @@ export function Workspace({
         <MoodsPanel {...panel} save={save} onDate={setDate} />
       )}
       {health && main && <HealthPanel {...panel} save={save} water={water()} />}
-      {module === "projects" && <ProjectsPanel entries={data.entries} />}
+      {view === "board" && (
+        <ProjectsBoard
+          entries={data.entries}
+          busy={busy}
+          onStep={(step) => {
+            const done = step.values.status === "Hecho";
+            void change(
+              replace({
+                ...step,
+                values: {
+                  ...step.values,
+                  status: done ? "Pendiente" : "Hecho",
+                },
+              }),
+              `${step.values.title}${done ? " sigue pendiente" : ", listo"}`,
+            );
+          }}
+          onAdd={(project, title) =>
+            change([...data.entries, newStep(project.id, title)])
+          }
+          onStage={(project, stage) =>
+            void change(
+              replace({ ...project, values: { ...project.values, stage } }),
+              `${project.values.title} pasó a ${stage}`,
+            )
+          }
+          onEdit={(entry) => edit(structuredClone(entry))}
+          onDelete={removeProject}
+        />
+      )}
+      {view === "tracking" && (
+        <OpportunitiesBoard
+          entries={data.entries}
+          busy={busy}
+          onChange={(entry, text) => void change(replace(entry), text)}
+          onEdit={(entry) => edit(structuredClone(entry))}
+          onDelete={remove}
+        />
+      )}
+      {view === "results" && !shown.length && (
+        <section className="panel-card">
+          <h2>Aún sin resultados</h2>
+          <p className="muted">
+            Aquí quedan guardadas las que ya te contestaron o dejaste pasar.
+          </p>
+        </section>
+      )}
       {view === "menu" && (
         <MenuWeek
           entries={data.entries}
@@ -654,7 +731,7 @@ export function Workspace({
           <button disabled={busy} onClick={() => create("bill")}>
             + Pago fijo
           </button>
-        ) : ["months", "cycle", "moods", "words", "menu"].includes(
+        ) : ["months", "cycle", "moods", "words", "menu", "results"].includes(
             view,
           ) ? null : finances ? (
           <>
@@ -688,11 +765,18 @@ export function Workspace({
             + Sesión
           </button>
         ) : (
-          (view === "cleaning" ? ["chore"] : kinds).map((k) => (
-            <button disabled={busy} key={k} onClick={() => create(k)}>
-              + {specs[k].name}
-            </button>
-          ))
+          (quickKinds[view] ?? kinds)
+            // Un paso necesita un proyecto.
+            .filter(
+              (k) =>
+                k !== "projectTask" ||
+                data.entries.some((e) => e.kind === "project"),
+            )
+            .map((k) => (
+              <button disabled={busy} key={k} onClick={() => create(k)}>
+                + {specs[k].name}
+              </button>
+            ))
         )}
       </div>
       {draft && (
@@ -727,7 +811,7 @@ export function Workspace({
         />
       )}
       {error && <p role="alert">{error}</p>}
-      {entries.length > 0 && !calendar && (
+      {entries.length > 0 && !calendar && view !== "results" && (
         <div className="section-heading">
           <h2>
             {view === "due"
@@ -740,7 +824,9 @@ export function Workspace({
                     ? "Tus recetas"
                     : view === "chores"
                       ? "Tus tareas"
-                      : "Registros"}
+                      : view === "steps"
+                        ? "Todos tus pasos"
+                        : "Registros"}
           </h2>
           {kinds.length > 1 && (
             <select
@@ -835,6 +921,14 @@ const pageViews: Record<
     cleaning: { name: homeViews.cleaning, kinds: [] },
     chores: { name: homeViews.chores, kinds: ["chore"] },
   },
+  projects: {
+    board: { name: projectViews.board, kinds: [] },
+    steps: { name: projectViews.steps, kinds: ["projectTask"] },
+  },
+  opportunities: {
+    tracking: { name: opportunityViews.tracking, kinds: [] },
+    results: { name: opportunityViews.results, kinds: ["opportunity"] },
+  },
   languages: {
     practice: { name: languageViews.practice, kinds: ["language"] },
     words: { name: languageViews.words, kinds: ["word"] },
@@ -850,6 +944,12 @@ const pageViews: Record<
     cycle: { name: healthViews.cycle, kinds: ["period"] },
     moods: { name: healthViews.moods, kinds: [] },
   },
+};
+/** Lo que se agrega en las pestañas que no muestran la lista de registros. */
+const quickKinds: Record<string, string[] | undefined> = {
+  cleaning: ["chore"],
+  board: ["project"],
+  tracking: ["opportunity"],
 };
 /** Al repetir un gasto no se paga dos veces el mismo pago fijo. */
 function repeatable(e: Entry, date: string) {
@@ -924,7 +1024,10 @@ function recordLine(e: Entry, entries: Entry[]): string {
       nextChore(entries, e),
     ],
     project: [v.stage],
-    projectTask: [v.status],
+    projectTask: [
+      entries.find((x) => x.id === v.project)?.values.title ?? "",
+      v.status,
+    ],
     opportunity: [v.status],
     moduleSetting: [v.status],
   };

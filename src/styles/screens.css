@@ -1606,3 +1606,49 @@ strong.workout {
 .chores .check-text small {
   color: var(--muted);
 }
+/* Proyectos y oportunidades */
+.workspace-panel .chores button.check-text {
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+}
+.chores .late small,
+.project-card .closing {
+  color: var(--wine);
+  font-weight: 600;
+}
+.project-card .check-list {
+  margin-top: 8px;
+}
+.project-card details {
+  margin: 4px 0 0;
+}
+.project-card .notes {
+  white-space: pre-line;
+}
+.project-card .actions {
+  margin: 12px 0 4px;
+}
+.add-line {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+.add-line input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.button-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--wine);
+}
+.group-title {
+  margin: 24px 0 8px;
+}

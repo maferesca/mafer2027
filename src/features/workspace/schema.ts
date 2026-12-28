@@ -140,10 +140,10 @@ export const specs: Record<string, Spec> = {
     ],
   },
   projectTask: {
-    name: "Avance de proyecto",
+    name: "Paso",
     module: "projects",
     fields: [
-      text("title", "Actividad", true),
+      text("title", "¿Qué hay que hacer?", true),
       { ...ref("project", "Proyecto", "project"), required: true },
       date("date", "Fecha"),
       pick("status", "Estado", ["Pendiente", "En curso", "Hecho"]),
@@ -228,7 +228,13 @@ export const specs: Record<string, Spec> = {
       text("title", "Nombre", true),
       { key: "url", label: "Enlace oficial", type: "url" },
       date("due", "Fecha límite verificada"),
-      text("requirements", "Requisitos"),
+      {
+        key: "requirements",
+        label: "Requisitos (uno por línea)",
+        type: "textarea",
+      },
+      // Los requisitos ya marcados, uno por línea.
+      { key: "ready", label: "Listos", optional: true, hidden: true },
       num("cost", "Costo MXN", 0, 10000000, false),
       pick("status", "Estado", [
         "Por revisar",

@@ -1450,3 +1450,98 @@ test("las tareas del hogar se repiten, se mueven y quedan pendientes", async () 
   assert.deepEqual(late([fresh], "2027-01-06"), []);
   assert.deepEqual(late([fresh], "2027-01-12"), [["nueva", "2027-01-11"]]);
 });
+
+test("los pasos de un proyecto se ordenan y se borran con él", async () => {
+  const p = await import("../features/workspace/projects.ts");
+  const { validEntries, specs } =
+    await import("../features/workspace/schema.ts");
+  assert.deepEqual(
+    specs.project.fields.find((f) => f.key === "stage")!.options,
+    p.stages,
+  );
+  const project = (id: string, stage: string) => ({
+    id,
+    kind: "project",
+    values: { title: id, stage, indicator: "", users: "", due: "", notes: "" },
+  });
+  const step = (id: string, on: string, date = "", status = "Pendiente") => {
+    const e = p.newStep(on, id);
+    return { ...e, id, values: { ...e.values, date, status } };
+  };
+  const list: Data["entries"] = [
+    project("app", "Idea"),
+    project("viejo", "Finalizado"),
+    step("a", "app"),
+    step("b", "app", "2027-01-20"),
+    step("c", "app", "2027-01-10"),
+    step("d", "app", "2027-01-09", "Hecho"),
+    step("e", "viejo", "2027-01-10"),
+    step("f", "app", "2026-12-01"),
+  ];
+  assert.equal(validEntries(list), true);
+  const s = p.projectSummary(list, list[0]);
+  assert.deepEqual(
+    s.open.map((e) => e.id),
+    ["f", "c", "b", "a"],
+  );
+  assert.deepEqual([s.done.length, s.total], [1, 5]);
+  assert.equal(p.nextStage(list[0]), "Validación");
+  assert.equal(p.nextStage(list[1]), undefined);
+  assert.deepEqual(
+    p.soonSteps(list, "2027-01-10").map((e) => e.id),
+    ["c"],
+  );
+  const rest = p.dropProject(list, "app");
+  assert.deepEqual(
+    rest.map((e) => e.id),
+    ["viejo", "e"],
+  );
+  assert.equal(validEntries(rest), true);
+});
+test("las oportunidades avisan antes de cerrar y guardan sus requisitos", async () => {
+  const o = await import("../features/workspace/opportunities.ts");
+  const { validEntries } = await import("../features/workspace/schema.ts");
+  const make = (id: string, due: string, status = "Por revisar") => ({
+    id,
+    kind: "opportunity",
+    values: {
+      title: id,
+      url: "",
+      due,
+      requirements: "INE\n Carta \n\nINE",
+      cost: "",
+      status,
+      benefits: "",
+      notes: "",
+    },
+  });
+  const beca = make("beca", "2027-01-12");
+  assert.equal(validEntries([beca]), true);
+  const one = o.toggleRequirement(beca, "Carta");
+  assert.equal(one.values.status, "Preparando");
+  assert.equal(validEntries([one]), true);
+  assert.deepEqual(o.requirementsOf(one), [
+    { text: "INE", ready: false },
+    { text: "Carta", ready: true },
+  ]);
+  assert.equal(o.toggleRequirement(one, "Carta").values.ready, "");
+  const all = [
+    make("sin fecha", ""),
+    make("lejos", "2027-03-01"),
+    beca,
+    make("pasó", "2027-01-01"),
+    make("enviada", "2027-01-11", "Enviada"),
+    make("no", "2027-01-11", "No aceptada"),
+  ];
+  const g = o.openOpportunities(all, "2027-01-10");
+  assert.deepEqual(
+    g.pending.map((e) => e.id),
+    ["beca", "lejos", "sin fecha"],
+  );
+  assert.deepEqual([g.sent[0].id, g.late[0].id], ["enviada", "pasó"]);
+  assert.deepEqual(
+    o.soonOpportunities(all, "2027-01-10").map((e) => e.id),
+    ["beca"],
+  );
+  assert.equal(o.closingText("2027-01-10", "2027-01-10", ""), "Cierra hoy");
+});

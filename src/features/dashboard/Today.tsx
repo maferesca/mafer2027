@@ -11,6 +11,14 @@ import type { Data, Habit } from "../../lib/data";
 import { Beach } from "./Beach";
 import { PaymentRow } from "../workspace/FinancePanels";
 import { DeadlineRow } from "../workspace/UniversityPanels";
+import { StepRow } from "../workspace/ProjectPanels";
+import { soonSteps } from "../workspace/projects";
+import {
+  closingText,
+  requirementsOf,
+  soonOpportunities,
+} from "../workspace/opportunities";
+import { shortDate } from "../../lib/format";
 import { soonDeadlines } from "../workspace/university";
 import { soonPayments, togglePayment } from "../workspace/finance";
 import { moduleActive } from "../workspace/schema";
@@ -237,6 +245,14 @@ export function Today({
     isToday && moduleActive(data.entries, "university", date)
       ? soonDeadlines(data.entries, date)
       : [];
+  const steps =
+    isToday && moduleActive(data.entries, "projects", date)
+      ? soonSteps(data.entries, date)
+      : [];
+  const closing =
+    isToday && moduleActive(data.entries, "opportunities", date)
+      ? soonOpportunities(data.entries, date)
+      : [];
   const nextId = isToday ? nextActivity(data, date, time)?.id : undefined;
   return (
     <div className="today">
@@ -342,6 +358,66 @@ export function Today({
                 }
               />
             ))}
+          </ul>
+        </section>
+      )}
+      {steps.length > 0 && (
+        <section>
+          <div className="section-heading">
+            <h2>En tus proyectos</h2>
+            <button className="quiet-button" onClick={() => open("projects")}>
+              {steps.length > 3 ? `Ver los ${steps.length}` : "Ver todo"}
+            </button>
+          </div>
+          <ul className="check-list payments panel-card">
+            {steps.slice(0, 3).map((item) => (
+              <StepRow
+                key={item.id}
+                entries={data.entries}
+                step={item}
+                busy={busy}
+                onDone={() =>
+                  void commit({
+                    ...data,
+                    entries: data.entries.map((x) =>
+                      x.id === item.id
+                        ? { ...x, values: { ...x.values, status: "Hecho" } }
+                        : x,
+                    ),
+                  })
+                }
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+      {closing.length > 0 && (
+        <section>
+          <div className="section-heading">
+            <h2>Cierran pronto</h2>
+            <button
+              className="quiet-button"
+              onClick={() => open("opportunities")}
+            >
+              Ver todo
+            </button>
+          </div>
+          <ul className="check-list payments panel-card">
+            {closing.slice(0, 3).map((e) => {
+              const missing = requirementsOf(e).filter((r) => !r.ready).length;
+              return (
+                <li key={e.id}>
+                  <span className="check-text">
+                    <strong>{e.values.title}</strong>
+                    <small>
+                      {closingText(e.values.due, date, shortDate(e.values.due))}
+                      {missing > 0 &&
+                        ` · ${missing === 1 ? "Falta 1 requisito" : `Faltan ${missing} requisitos`}`}
+                    </small>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

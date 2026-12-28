@@ -145,3 +145,7 @@ Arrastrar una comida solo cambia esas fechas; lo que se repite cada semana se co
 ## Limpieza por semana
 
 En Hogar, una tarea puede tocar cada día, semana, dos semanas o mes. Arrastrarla crea un `choreMove` que solo cambia esa vez. Lo no hecho aparece como pendiente hasta que se marca, se mueve o vuelve a tocar; las tareas anteriores sin fecha de inicio cuentan desde la primera vez que se marcaron. Al borrar una tarea se borra también su historial.
+
+## Proyectos y oportunidades
+
+Un proyecto se divide en pasos (`projectTask`); el primero pendiente, por fecha y luego por orden de captura, es el que sigue. Borrar un proyecto borra sus pasos. Los requisitos de una oportunidad van uno por línea y los ya marcados se guardan en `ready`. En Hoy salen los pasos con fecha de la última semana hasta mañana y las oportunidades sin enviar que cierran en 7 días.

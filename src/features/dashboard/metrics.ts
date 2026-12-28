@@ -7,6 +7,7 @@ import {
   weekStart,
 } from "../../lib/data.ts";
 import type { Data, Habit } from "../../lib/data.ts";
+import { isClosed } from "../workspace/opportunities.ts";
 import { tasksOn } from "../workspace/home.ts";
 import { financeSummary, menuFor, weightedGrade } from "../workspace/schema.ts";
 import {
@@ -98,11 +99,7 @@ export function areaMetric(
       detail: "Tareas programadas para esta fecha",
     };
   }
-  const open = e.filter(
-    (x) =>
-      x.kind === "opportunity" &&
-      !["No aceptada", "Cerrada"].includes(x.values.status),
-  ).length;
+  const open = e.filter((x) => x.kind === "opportunity" && !isClosed(x)).length;
   return {
     value: open,
     label: "en seguimiento",
@@ -144,7 +141,7 @@ export function areaLine(data: Data, id: string, date: string): string {
     case "languages":
       return `${value} min esta semana`;
     case "projects":
-      return target ? `${value} de ${target} avances` : "Sin avances aún";
+      return target ? `${value} de ${target} pasos` : "Sin pasos aún";
     case "finances":
       return `${money(value)} de ahorro esta semana`;
     case "food":
