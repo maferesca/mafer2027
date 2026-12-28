@@ -1113,3 +1113,94 @@
 #mis-habitos {
   scroll-margin-top: 16px;
 }
+/* Frascos, pagos fijos y meses */
+.pot p:not(.big-number) {
+  margin: 8px 0 0;
+}
+.pot .jar {
+  width: 92px;
+}
+.pot h2 {
+  overflow-wrap: anywhere;
+}
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.month-nav strong::first-letter {
+  text-transform: uppercase;
+}
+.month-nav strong {
+  display: inline-block;
+}
+.month-nav button {
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.payments .check-text {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.payments .check-text strong {
+  display: block;
+  font-weight: 500;
+}
+.payments .amount {
+  margin-left: 12px;
+  font-size: var(--text-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.payments .late small {
+  color: var(--wine);
+  font-weight: 600;
+}
+.payments .later {
+  padding-left: 44px;
+}
+.panel-card.payments {
+  padding: 4px 18px;
+}
+.bar {
+  position: relative;
+}
+.bar > i {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.bars-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.bars-key i {
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.workspace-panel .segmented button {
+  min-width: 0;
+  padding: 0 4px;
+}
+.savings > div {
+  min-width: 0;
+}
+.pot .big-number {
+  font-size: 2rem;
+}

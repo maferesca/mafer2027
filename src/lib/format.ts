@@ -3,7 +3,11 @@ export const shortDate = (date: string) =>
     day: "numeric",
     month: "short",
   });
+/** Pesos con centavos solo cuando los hay. */
 export const money = (cents: number) =>
-  new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(
-    cents / 100,
-  );
+  new Intl.NumberFormat("es-MX", {
+    style: "currency",
+    currency: "MXN",
+    minimumFractionDigits: cents % 100 ? 2 : 0,
+    maximumFractionDigits: 2,
+  }).format(cents / 100);

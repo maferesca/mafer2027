@@ -9,6 +9,9 @@ import {
 } from "../../lib/data";
 import type { Data, Habit } from "../../lib/data";
 import { Beach } from "./Beach";
+import { PaymentRow } from "../workspace/FinancePanels";
+import { soonPayments, togglePayment } from "../workspace/finance";
+import { moduleActive } from "../workspace/schema";
 import { Habits } from "../habits/Habits";
 import { DateStrip } from "../../components/DateStrip";
 import {
@@ -224,6 +227,10 @@ export function Today({
   const agenda = agendaItems(data, date).filter(
     (x) => !isToday || !x.time || x.time >= time,
   );
+  const payments =
+    isToday && moduleActive(data.entries, "finances", date)
+      ? soonPayments(data.entries, date)
+      : [];
   const nextId = isToday ? nextActivity(data, date, time)?.id : undefined;
   return (
     <div className="today">
@@ -275,6 +282,31 @@ export function Today({
       </div>
       <QuickAdd data={data} date={date} busy={busy} commit={commit} />
       <DateStrip date={date} onChange={setDate} />
+      {payments.length > 0 && (
+        <section>
+          <div className="section-heading">
+            <h2>Por pagar</h2>
+            <button className="quiet-button" onClick={() => open("bills")}>
+              Finanzas
+            </button>
+          </div>
+          <ul className="check-list payments panel-card">
+            {payments.map((x) => (
+              <PaymentRow
+                key={`${x.bill.id}-${x.date}`}
+                payment={x}
+                busy={busy}
+                onToggle={(p) =>
+                  void commit({
+                    ...data,
+                    entries: togglePayment(data.entries, p, date),
+                  })
+                }
+              />
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="top-three">
         <div className="section-heading">
           <h2>

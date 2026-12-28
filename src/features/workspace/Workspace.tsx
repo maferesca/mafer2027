@@ -8,6 +8,15 @@ import {
 } from "../../lib/data";
 import type { Data } from "../../lib/data";
 import { specs, menuFor } from "./schema";
+import {
+  BillsPanel,
+  MonthNav,
+  MonthsPanel,
+  PotsPanel,
+  WeekPanel,
+  financeViews,
+} from "./FinancePanels";
+import type { FinanceView } from "./FinancePanels";
 import { Habits } from "../habits/Habits";
 import { isHabitArea, waterHabit } from "../habits/areas";
 import { amountStep } from "../dashboard/metrics";
@@ -17,7 +26,6 @@ import { DateStrip } from "../../components/DateStrip";
 import { Icon } from "../../components/Icon";
 import { money, shortDate } from "../../lib/format";
 import {
-  FinancePanel,
   FoodPanel,
   HealthPanel,
   HomePanel,
@@ -34,13 +42,19 @@ export function Workspace({
   data,
   busy,
   commit,
+  initialView = "week",
 }: {
   module: string;
+  initialView?: FinanceView;
   data: Data;
   busy: boolean;
   commit: (data: Data) => Promise<boolean>;
 }) {
-  const kinds = Object.keys(specs).filter((k) => specs[k].module === module);
+  const [view, setView] = useState<FinanceView>(initialView);
+  const finances = module === "finances";
+  const kinds = finances
+    ? financeKinds[view]
+    : Object.keys(specs).filter((k) => specs[k].module === module);
   const [draft, setDraft] = useState<Entry | null>(null);
   const [error, setError] = useState("");
   const [date, setDate] = useState(localDate());
@@ -55,7 +69,7 @@ export function Workspace({
   const target = dragging?.target;
   const over = target && "date" in target ? target.date : "";
   const from = data.entries.find((e) => e.id === dragging?.id)?.values.date;
-  const entries = data.entries.filter((e) => specs[e.kind].module === module);
+  const entries = data.entries.filter((e) => kinds.includes(e.kind));
   const moduleNames: Record<string, string> = {
     health: "Salud",
     settings: "Activar ámbitos",
@@ -71,17 +85,23 @@ export function Workspace({
   function create(kind: string, preset: Record<string, string> = {}) {
     const values: Record<string, string> = {};
     for (const f of specs[kind].fields)
-      values[f.key] =
-        f.type === "select"
-          ? f.options![0]
-          : f.key === "date"
-            ? date
-            : f.key === "week"
-              ? weekStart(date)
-              : "";
+      if (!f.optional)
+        values[f.key] =
+          f.type === "select"
+            ? f.options![0]
+            : f.key === "date"
+              ? date
+              : f.key === "week"
+                ? weekStart(date)
+                : "";
     if (kind === "movement") {
       values.type = "Gasto";
       values.category = "Otros";
+    }
+    if (kind === "bill") {
+      values.from = localDate();
+      values.every = "Mensual";
+      values.category = "Renta y servicios";
     }
     if (kind === "language") {
       values.minutes = "30";
@@ -290,7 +310,7 @@ export function Workspace({
             <small>{recordLine(e)}</small>
           </summary>
           {specs[e.kind].fields
-            .filter((f) => f.key !== "title" && e.values[f.key])
+            .filter((f) => f.key !== "title" && !f.hidden && e.values[f.key])
             .map((f) => (
               <p className="entry-field" key={f.key}>
                 <strong>{f.label}: </strong>
@@ -317,7 +337,7 @@ export function Workspace({
                   edit({
                     ...e,
                     id: crypto.randomUUID(),
-                    values: { ...e.values, date },
+                    values: repeatable(e, date),
                   })
                 }
               >
@@ -347,18 +367,55 @@ export function Workspace({
       {!calendar && (
         <h1 className="shared-area-title">{moduleNames[module]}</h1>
       )}
-      {["finances", "food", "home", "calendar", "languages", "health"].includes(
-        module,
-      ) && (
+      {finances && (
+        <div className="segmented" aria-label="Vista de finanzas">
+          {Object.entries(financeViews).map(([id, name]) => (
+            <button
+              key={id}
+              aria-pressed={view === id}
+              onClick={() => {
+                setView(id as FinanceView);
+                setDate(localDate());
+                setDraft(null);
+                setFilter("all");
+                setLimit(10);
+                setError("");
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+      {finances && (view === "bills" || view === "months") && (
+        <MonthNav date={date} onChange={setDate} />
+      )}
+      {(finances
+        ? view === "week"
+        : ["food", "home", "calendar", "languages", "health"].includes(
+            module,
+          )) && (
         <DateStrip
           date={date}
           onChange={setDate}
           drop={dragging ? over : undefined}
         />
       )}
-      {module === "finances" && (
-        <FinancePanel {...panel} onCopyBudget={copyBudget} />
+      {finances && view === "week" && (
+        <WeekPanel {...panel} onCopyBudget={copyBudget} />
       )}
+      {finances && view === "pots" && (
+        <PotsPanel
+          entries={data.entries}
+          busy={busy}
+          onSave={(pot) =>
+            create("movement", { type: "Ahorro transferido", pot: pot.id })
+          }
+          onEdit={(pot) => edit(structuredClone(pot))}
+        />
+      )}
+      {finances && view === "bills" && <BillsPanel {...panel} save={save} />}
+      {finances && view === "months" && <MonthsPanel {...panel} />}
       {module === "university" && <UniversityPanel entries={data.entries} />}
       {module === "languages" && <LanguagesPanel {...panel} />}
       {module === "health" && (
@@ -369,7 +426,7 @@ export function Workspace({
         <FoodPanel {...panel} onShopping={() => void shopping()} />
       )}
       {module === "home" && <HomePanel {...panel} save={save} />}
-      {isHabitArea(module) && (
+      {isHabitArea(module) && (!finances || view === "week") && (
         <Habits
           data={data}
           busy={busy}
@@ -380,7 +437,15 @@ export function Workspace({
         />
       )}
       <div className="capture-shortcuts">
-        {module === "finances" ? (
+        {finances && view === "pots" ? (
+          <button disabled={busy} onClick={() => create("saving")}>
+            + Frasco
+          </button>
+        ) : finances && view === "bills" ? (
+          <button disabled={busy} onClick={() => create("bill")}>
+            + Pago fijo
+          </button>
+        ) : finances && view === "months" ? null : finances ? (
           <>
             <button
               disabled={busy}
@@ -431,7 +496,7 @@ export function Workspace({
         />
       )}
       {error && <p role="alert">{error}</p>}
-      {entries.length > 0 && module !== "calendar" && (
+      {entries.length > 0 && !calendar && view !== "months" && (
         <div className="section-heading">
           <h2>Registros</h2>
           {kinds.length > 1 && (
@@ -454,7 +519,7 @@ export function Workspace({
           )}
         </div>
       )}
-      {!shown.length && !calendar && (
+      {!shown.length && !calendar && (!finances || view === "week") && (
         <p className="muted">Aún no hay registros.</p>
       )}
       {calendar && shown.some((e) => week.includes(e.values.date)) && (
@@ -509,6 +574,19 @@ export function Workspace({
     </section>
   );
 }
+const financeKinds: Record<FinanceView, string[]> = {
+  week: ["movement", "budget"],
+  pots: ["saving"],
+  bills: ["bill"],
+  months: [],
+};
+/** Al repetir un gasto no se paga dos veces el mismo pago fijo. */
+function repeatable(e: Entry, date: string) {
+  const values: Record<string, string> = { ...e.values, date };
+  delete values.bill;
+  delete values.billDate;
+  return values;
+}
 function addDays(date: string, days: number) {
   const day = new Date(`${date}T12:00:00`);
   day.setDate(day.getDate() + days);
@@ -533,6 +611,8 @@ function recordLine(e: Entry): string {
     language: [`${v.minutes} min`],
     health: [`${v.value} ${v.unit}`],
     event: [v.time, v.place],
+    saving: [money(Math.round(Number(v.target) * 100)), v.status],
+    bill: [money(Math.round(Number(v.amount) * 100)), v.every, v.status],
     subject: [v.semester, v.grade && `Calificación ${v.grade}`],
     menu: [v.meal, v.date ? "" : v.day],
     chore: [v.day],

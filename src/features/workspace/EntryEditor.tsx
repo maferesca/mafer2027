@@ -19,6 +19,7 @@ export function EntryEditor({
   const [draft, setDraft] = useState<Entry>(initial);
   const [error, setError] = useState("");
   const spec = specs[draft.kind];
+  const isNew = !entries.some((e) => e.id === initial.id);
   const autoTitle = [
     "movement",
     "budget",
@@ -37,11 +38,24 @@ export function EntryEditor({
   function isPrimary(f: Field) {
     if (f.key === "title" && autoTitle) return false;
     return (
-      f.required || ["date", "time", "recipe", "day", "meal"].includes(f.key)
+      f.required ||
+      ["date", "time", "recipe", "day", "meal", "pot"].includes(f.key) ||
+      (draft.kind === "saving" && f.key === "due")
     );
   }
   const fields = spec.fields.filter(
     (f) =>
+      !f.hidden &&
+      !(
+        f.key === "pot" &&
+        (!/ahorro/i.test(draft.values.type) ||
+          !entries.some((e) => e.kind === "saving"))
+      ) &&
+      !(
+        f.key === "status" &&
+        ["saving", "bill"].includes(draft.kind) &&
+        isNew
+      ) &&
       !(
         f.key === "category" &&
         draft.kind === "movement" &&
@@ -51,7 +65,7 @@ export function EntryEditor({
   const primary = fields.filter(isPrimary),
     secondary = fields.filter((f) => !isPrimary(f));
   function render(f: Field) {
-    const value = draft.values[f.key];
+    const value = draft.values[f.key] ?? "";
     const required = f.required && !(f.key === "title" && autoTitle);
     const id = `entry-${f.key}`;
     if (f.type === "select" && f.options && f.options.length <= 8)
@@ -97,7 +111,9 @@ export function EntryEditor({
             value={value}
             onChange={(e) => change(f.key, e.target.value)}
           >
-            <option value="">Seleccionar</option>
+            <option value="">
+              {f.key === "pot" ? "Sin frasco" : "Seleccionar"}
+            </option>
             {f.ref
               ? entries
                   .filter((e) => e.kind === f.ref)
@@ -177,7 +193,7 @@ export function EntryEditor({
             )}
           </div>
         )}
-        {dateField && (
+        {dateField && !["saving", "bill"].includes(draft.kind) && (
           <div className="quick-picks">
             {(f.key === "week"
               ? [

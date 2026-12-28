@@ -13,7 +13,11 @@ export function completeEntry(entry: Entry, entries: Entry[]): Entry {
   const values = { ...entry.values };
   if (!values.title.trim()) {
     if (entry.kind === "movement")
-      values.title = values.type === "Gasto" ? values.category : values.type;
+      values.title =
+        values.type === "Gasto"
+          ? values.category
+          : (entries.find((e) => e.id === values.pot)?.values.title ??
+            values.type);
     if (entry.kind === "budget") values.title = `Semana del ${values.week}`;
     if (entry.kind === "moduleSetting")
       values.title = moduleLabels[values.module] ?? values.module;
@@ -23,5 +27,13 @@ export function completeEntry(entry: Entry, entries: Entry[]): Entry {
   }
   if (entry.kind === "movement" && values.type !== "Gasto")
     values.category = "Otros";
+  if (entry.kind === "movement") {
+    // Solo el ahorro va a un frasco y solo un gasto paga un pago fijo.
+    if (!values.pot || !/ahorro/i.test(values.type)) delete values.pot;
+    if (values.type !== "Gasto") {
+      delete values.bill;
+      delete values.billDate;
+    }
+  }
   return { ...entry, values };
 }

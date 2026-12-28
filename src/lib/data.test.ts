@@ -893,3 +893,119 @@ test("los hábitos viven en una página y los anteriores conservan sus datos", a
     validateData({ ...data, habits: [habit("x", { area: "otra" })] }),
   );
 });
+
+test("frascos, pagos fijos y meses se calculan sin tocar registros anteriores", async () => {
+  const f = await import("../features/workspace/finance.ts");
+  const { completeEntry } = await import("../features/workspace/capture.ts");
+  const { validEntries } = await import("../features/workspace/schema.ts");
+  let n = 0;
+  const move = (
+    date: string,
+    type: string,
+    amount: string,
+    extra: Record<string, string> = {},
+  ) => ({
+    id: `m${n++}`,
+    kind: "movement",
+    values: {
+      title: "x",
+      date,
+      account: "Personal",
+      type,
+      amount,
+      category: "Otros",
+      notes: "",
+      ...extra,
+    },
+  });
+  const pot = {
+    id: "pot",
+    kind: "saving",
+    values: {
+      title: "Viaje",
+      target: "1000",
+      due: "2027-03-29",
+      start: "100",
+      status: "En curso",
+      notes: "",
+    },
+  };
+  const save = "Ahorro transferido";
+  const entries = [
+    pot,
+    move("2027-02-15", save, "150", { pot: "pot" }),
+    move("2027-02-22", save, "100", { pot: "pot" }),
+    move("2027-02-28", "Retiro del ahorro", "50", { pot: "pot" }),
+    move("2027-02-20", save, "70"),
+  ];
+  assert.equal(validEntries(entries), true);
+  assert.equal(
+    validEntries([move("2027-02-15", save, "1", { pot: "no" })]),
+    false,
+  );
+  assert.equal(
+    validEntries([move("2027-02-15", save, "1", { otro: "" })]),
+    false,
+  );
+  const p = f.potSummary(entries, pot, "2027-03-01");
+  assert.equal(p.saved, 30000);
+  assert.equal(p.left, 70000);
+  assert.equal(p.weekly, 17500);
+  assert.ok(p.eta! > "2027-04-01" && p.eta! < "2027-05-01");
+  assert.equal(f.looseSavings(entries), 7000);
+  // Al cambiar a gasto se suelta el frasco.
+  const spent = completeEntry(
+    move("2027-02-15", "Gasto", "1", { pot: "pot" }),
+    entries,
+  );
+  assert.equal("pot" in spent.values, false);
+
+  assert.equal(f.addMonths("2027-01-31", 1), "2027-02-28");
+  assert.equal(f.addMonths("2027-01-31", 2), "2027-03-31");
+  assert.equal(f.addMonths("2026-12-15", 1), "2027-01-15");
+  const bill = {
+    id: "b",
+    kind: "bill",
+    values: {
+      title: "Renta",
+      amount: "3000",
+      from: "2027-01-31",
+      every: "Mensual",
+      category: "Renta y servicios",
+      account: "Personal",
+      status: "Activo",
+      notes: "",
+    },
+  };
+  let list = [bill] as Data["entries"];
+  const dates = (month: string, today: string) =>
+    f.monthPayments(list, month, today).items.map((x) => x.date);
+  assert.deepEqual(dates("2027-02", "2027-02-10"), [
+    "2027-01-31",
+    "2027-02-28",
+  ]);
+  assert.deepEqual(dates("2027-01", "2027-02-10"), ["2027-01-31"]);
+  assert.equal(f.soonPayments(list, "2027-01-27").length, 0);
+  assert.equal(f.soonPayments(list, "2027-01-28").length, 1);
+  list = f.togglePayment(
+    list,
+    f.soonPayments(list, "2027-01-30")[0],
+    "2027-01-30",
+  );
+  assert.equal(validEntries(list), true);
+  assert.equal(list[1].values.billDate, "2027-01-31");
+  assert.equal(f.soonPayments(list, "2027-02-01").length, 0);
+  assert.deepEqual(dates("2027-02", "2027-02-10"), ["2027-02-28"]);
+  const paid = f.monthPayments(list, "2027-01", "2027-02-10").items[0];
+  assert.deepEqual(f.togglePayment(list, paid, "2027-02-10"), [bill]);
+
+  const spending = [
+    move("2027-02-05", "Gasto", "80"),
+    move("2027-01-05", "Gasto", "100"),
+    move("2027-01-25", "Gasto", "500"),
+  ];
+  const now = f.compareMonths(spending, "2027-02-10", "2027-02-10");
+  assert.deepEqual([now.total, now.before], [8000, 10000]);
+  const past = f.compareMonths(spending, "2027-02-01", "2027-03-10");
+  assert.equal(past.before, 60000);
+});

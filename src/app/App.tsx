@@ -173,7 +173,8 @@ export function App() {
             ) : (
               <Workspace
                 key={section}
-                module={section}
+                module={section === "bills" ? "finances" : section}
+                initialView={section === "bills" ? "bills" : "week"}
                 data={stored.data}
                 busy={busy}
                 commit={commit}

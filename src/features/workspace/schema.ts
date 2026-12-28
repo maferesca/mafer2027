@@ -7,6 +7,10 @@ export type Field = {
   min?: number;
   max?: number;
   ref?: string;
+  /** Puede faltar en registros anteriores a que existiera el campo. */
+  optional?: boolean;
+  /** Lo llena la app; no se muestra en el formulario. */
+  hidden?: boolean;
 };
 export type Spec = { name: string; module: string; fields: Field[] };
 const text = (key: string, label: string, required = false): Field => ({
@@ -39,6 +43,17 @@ const ref = (key: string, label: string, kind: string): Field => ({
   label,
   ref: kind,
 });
+const accounts = pick("account", "Dinero de", ["Personal", "Despensa"]);
+const categories = pick("category", "Categoría", [
+  "Despensa",
+  "Transporte",
+  "Comida fuera / delivery",
+  "Salidas",
+  "Compras personales",
+  "Suscripciones",
+  "Renta y servicios",
+  "Otros",
+]);
 export const specs: Record<string, Spec> = {
   moduleSetting: {
     name: "Activación de módulo",
@@ -238,7 +253,7 @@ export const specs: Record<string, Spec> = {
     fields: [
       text("title", "Concepto", true),
       { ...date("date", "Fecha"), required: true },
-      pick("account", "Dinero de", ["Personal", "Despensa"]),
+      accounts,
       pick("type", "Tipo", [
         "Ingreso extra",
         "Gasto",
@@ -246,15 +261,36 @@ export const specs: Record<string, Spec> = {
         "Retiro del ahorro",
       ]),
       num("amount", "Monto MXN", 0.01, 10000000),
-      pick("category", "Categoría", [
-        "Despensa",
-        "Transporte",
-        "Comida fuera / delivery",
-        "Salidas",
-        "Compras personales",
-        "Suscripciones",
-        "Otros",
-      ]),
+      categories,
+      { ...ref("pot", "Frasco", "saving"), optional: true },
+      { ...ref("bill", "Pago fijo", "bill"), optional: true, hidden: true },
+      { ...date("billDate", "Fecha del pago"), optional: true, hidden: true },
+      note,
+    ],
+  },
+  saving: {
+    name: "Frasco de ahorro",
+    module: "finances",
+    fields: [
+      text("title", "¿Para qué ahorras?", true),
+      num("target", "¿Cuánto necesitas? MXN", 0.01, 10000000),
+      date("due", "¿Para cuándo?"),
+      num("start", "Ya tengo ahorrado MXN", 0, 10000000, false),
+      pick("status", "Estado", ["En curso", "Terminado"]),
+      note,
+    ],
+  },
+  bill: {
+    name: "Pago fijo",
+    module: "finances",
+    fields: [
+      text("title", "Qué pagas", true),
+      num("amount", "Monto MXN", 0.01, 10000000),
+      { ...date("from", "Próximo pago"), required: true },
+      pick("every", "Se repite", ["Semanal", "Mensual", "Bimestral", "Anual"]),
+      categories,
+      accounts,
+      pick("status", "Estado", ["Activo", "Pausado"]),
       note,
     ],
   },
@@ -295,8 +331,12 @@ export function validEntries(value: unknown): value is Entry[] {
       return false;
     ids.add(e.id);
     const spec = specs[e.kind];
-    if (Object.keys(e.values).length !== spec.fields.length) return false;
+    if (
+      !Object.keys(e.values).every((k) => spec.fields.some((f) => f.key === k))
+    )
+      return false;
     for (const f of spec.fields) {
+      if (f.optional && !Object.hasOwn(e.values, f.key)) continue;
       const v = e.values[f.key];
       if (typeof v !== "string" || v.length > 4000 || (f.required && !v.trim()))
         return false;
@@ -328,9 +368,16 @@ export function validEntries(value: unknown): value is Entry[] {
         }
       }
       if (
-        ["amount", "personal", "grocery", "minimum", "ideal", "cost"].includes(
-          f.key,
-        ) &&
+        [
+          "amount",
+          "personal",
+          "grocery",
+          "minimum",
+          "ideal",
+          "cost",
+          "target",
+          "start",
+        ].includes(f.key) &&
         !/^\d+(\.\d{1,2})?$/.test(v)
       )
         return false;

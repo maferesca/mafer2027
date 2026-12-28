@@ -119,3 +119,9 @@ Cada ámbito se abre directamente desde su tarjeta. Salud permite anotar agua, s
 Siete días cumplidos seguidos de un hábito diario dan un pase de descanso (se guardan hasta dos). Si falta un día, el pase se usa solo y la racha continúa, aunque ese día no suma. Se calcula del historial: corregir un registro anterior recalcula racha y pases.
 
 El tablero de visión guarda hasta 24 fotos y frases. Las fotos se reducen en el teléfono y quedan en IndexedDB y en los respaldos de formato 6; no se envían a ningún servidor. La importación admite archivos de hasta 30 MB.
+
+## Frascos, pagos fijos y meses
+
+Finanzas tiene cuatro vistas. En Frascos, cada ahorro o retiro puede ligarse a una meta de dinero; el ritmo usa las últimas cuatro semanas. En Pagos, marcar un pago crea su gasto con la fecha de hoy y desmarcarlo lo borra; los atrasados y los que tocan en tres días aparecen en Hoy mientras la app está abierta (no hay notificaciones del teléfono). Un pago sin marcar se considera saltado si ya se pagó uno posterior. En Meses, el mes en curso se compara con los mismos días del anterior.
+
+Los campos `pot`, `bill` y `billDate` de un movimiento son opcionales, así que los registros y respaldos anteriores siguen siendo válidos.

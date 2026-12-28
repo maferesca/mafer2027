@@ -1,163 +1,55 @@
 import { useState } from "react";
 import { Icon } from "../../components/Icon";
-import { money } from "../../lib/format";
 import { localDate, weekStart } from "../../lib/data";
-import { financeSummary, menuFor, weightedGrade } from "./schema";
+import { menuFor, weightedGrade } from "./schema";
 import type { Entry } from "./schema";
 import { healthValue, putHealth } from "./health";
 import type { Tracker } from "./health";
-type Props = {
+export type Props = {
   entries: Entry[];
   date: string;
   busy: boolean;
   save: (entries: Entry[]) => void;
 };
-const weekDays = (date: string) =>
+export const weekDays = (date: string) =>
   Array.from({ length: 7 }, (_, i) => {
     const d = new Date(`${weekStart(date)}T12:00:00`);
     d.setDate(d.getDate() + i);
     return localDate(d);
   });
-/** Barras horizontales de una sola serie, cada una con su valor escrito. */
-function Bars({
+/**
+ * Barras horizontales de una sola serie, cada una con su valor escrito.
+ * `before` agrega una rayita con el valor anterior.
+ */
+export function Bars({
   items,
   max,
   format,
 }: {
-  items: { name: string; value: number }[];
+  items: { name: string; value: number; before?: number }[];
   max?: number;
   format: (value: number) => string;
 }) {
-  const top = max ?? Math.max(1, ...items.map((x) => x.value));
+  const top =
+    max ?? Math.max(1, ...items.map((x) => Math.max(x.value, x.before ?? 0)));
   return (
     <ul className="bars">
       {items.map((x) => (
         <li key={x.name}>
-          <span>{x.name}</span>
+          <span>
+            {x.name}
+            {x.before !== undefined && <small>Antes {format(x.before)}</small>}
+          </span>
           <strong>{format(x.value)}</strong>
           <div className="bar">
             <div style={{ width: `${Math.min(1, x.value / top) * 100}%` }} />
+            {!!x.before && (
+              <i style={{ left: `${Math.min(1, x.before / top) * 100}%` }} />
+            )}
           </div>
         </li>
       ))}
     </ul>
-  );
-}
-export function FinancePanel({
-  entries,
-  date,
-  busy,
-  onCopyBudget,
-}: Omit<Props, "save"> & { onCopyBudget: () => void }) {
-  const week = weekStart(date);
-  const days = weekDays(date);
-  const summary = financeSummary(entries, week);
-  const level =
-    summary.ideal > 0
-      ? Math.min(1, Math.max(0, summary.saving / summary.ideal))
-      : 0;
-  const categories = new Map<string, number>();
-  for (const e of entries)
-    if (
-      e.kind === "movement" &&
-      e.values.type === "Gasto" &&
-      days.includes(e.values.date)
-    )
-      categories.set(
-        e.values.category,
-        (categories.get(e.values.category) ?? 0) +
-          Math.round(Number(e.values.amount) * 100),
-      );
-  const spent = [...categories]
-    .map(([name, value]) => ({ name, value }))
-    .sort((a, b) => b.value - a.value);
-  // El interior del frasco va de y=150 (vacío) a y=52 (lleno).
-  const surface = 150 - level * 98;
-  return (
-    <>
-      <section className="panel-card savings">
-        <svg className="jar" viewBox="0 0 130 164" aria-hidden="true">
-          <defs>
-            <clipPath id="jar-inside">
-              <path d="M34 38h62c14 8 20 16 20 30v70a18 18 0 0 1-18 18H32a18 18 0 0 1-18-18V68c0-14 6-22 20-30z" />
-            </clipPath>
-          </defs>
-          <g clipPath="url(#jar-inside)">
-            <rect width="130" height="164" className="jar-glass" />
-            <g
-              className="jar-fill"
-              style={{ transform: `translateY(${surface}px)` }}
-            >
-              {level > 0 && (
-                <>
-                  <path d="M0 4c22-8 44 6 66 0s44-6 64 0v130H0z" />
-                  <g className="coins">
-                    <circle cx="36" cy="20" r="8" />
-                    <circle cx="64" cy="28" r="8" />
-                    <circle cx="92" cy="18" r="8" />
-                    <circle cx="50" cy="48" r="8" />
-                    <circle cx="82" cy="52" r="8" />
-                    <circle cx="34" cy="74" r="8" />
-                    <circle cx="66" cy="78" r="8" />
-                    <circle cx="96" cy="80" r="8" />
-                  </g>
-                </>
-              )}
-            </g>
-          </g>
-          <path
-            className="jar-edge"
-            d="M34 38h62c14 8 20 16 20 30v70a18 18 0 0 1-18 18H32a18 18 0 0 1-18-18V68c0-14 6-22 20-30z"
-          />
-          <rect
-            x="28"
-            y="16"
-            width="74"
-            height="22"
-            rx="7"
-            className="jar-lid"
-          />
-        </svg>
-        <div>
-          <h2>Ahorro de la semana</h2>
-          <p className="big-number">{money(summary.saving)}</p>
-          <p className="muted">
-            {summary.ideal > 0
-              ? `Meta ${money(summary.ideal)}, mínimo ${money(summary.minimum)}`
-              : "Agrega un presupuesto para llenar el frasco."}
-          </p>
-        </div>
-      </section>
-      {!summary.hasBudget && (
-        <button disabled={busy} onClick={onCopyBudget}>
-          Usar el presupuesto anterior
-        </button>
-      )}
-      <section className="panel-card">
-        <h2>Te queda</h2>
-        <dl className="pair">
-          <div>
-            <dt>Personal</dt>
-            <dd>{money(summary.personal)}</dd>
-          </div>
-          <div>
-            <dt>Despensa</dt>
-            <dd>{money(summary.grocery)}</dd>
-          </div>
-        </dl>
-      </section>
-      <section className="panel-card">
-        <h2>En qué gastaste</h2>
-        {spent.length ? (
-          <>
-            <p className="muted">{money(summary.expenses)} esta semana</p>
-            <Bars items={spent} format={money} />
-          </>
-        ) : (
-          <p className="muted">Sin gastos esta semana.</p>
-        )}
-      </section>
-    </>
   );
 }
 export function UniversityPanel({ entries }: { entries: Entry[] }) {
